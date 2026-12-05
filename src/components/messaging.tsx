@@ -1,4 +1,3 @@
-
 "use client";
 
 /* ==========================================
@@ -17,7 +16,6 @@ import {
 
 import {
   Check,
-  CheckCheck,
   LoaderCircle,
   MessageCircle,
   Send,
@@ -37,7 +35,6 @@ import { createClient } from "@/lib/supabase/client";
 import { subscribeToConversationMessages } from "@/lib/supabase/realtime";
 
 import type { Message } from "@/types";
-
 
 // ==========================================
 // 1. TYPES
@@ -60,11 +57,7 @@ interface MessagingProps {
   currentUserId: string;
 }
 
-type ConnectionState =
-  | "connecting"
-  | "connected"
-  | "disconnected";
-
+type ConnectionState = "connecting" | "connected" | "disconnected";
 
 // ==========================================
 // 2. CONSTANTS
@@ -72,7 +65,6 @@ type ConnectionState =
 
 const MESSAGE_LIMIT = 100;
 const MESSAGE_MAX_LENGTH = 5000;
-
 
 // ==========================================
 // 3. DATE HELPERS
@@ -91,7 +83,6 @@ function formatMessageTime(value: string): string {
   }).format(date);
 }
 
-
 function formatMessageDate(value: string): string {
   const date = new Date(value);
 
@@ -107,11 +98,7 @@ function formatMessageDate(value: string): string {
   }).format(date);
 }
 
-
-function isSameCalendarDay(
-  first: string,
-  second: string,
-): boolean {
+function isSameCalendarDay(first: string, second: string): boolean {
   const firstDate = new Date(first);
   const secondDate = new Date(second);
 
@@ -121,7 +108,6 @@ function isSameCalendarDay(
     firstDate.getDate() === secondDate.getDate()
   );
 }
-
 
 // ==========================================
 // 4. MESSAGE CONTENT
@@ -149,16 +135,11 @@ function getMessageContent(message: MessageItem): string {
   return previews[message.message_type] ?? "Message";
 }
 
-
 // ==========================================
 // 5. MESSAGE STATUS
 // ==========================================
 
-function MessageStatus({
-  edited,
-}: {
-  edited: boolean;
-}) {
+function MessageStatus({ edited }: { edited: boolean }) {
   return (
     <span className="inline-flex items-center gap-1 text-[10px] opacity-65">
       {edited && <span>Edited</span>}
@@ -166,7 +147,6 @@ function MessageStatus({
     </span>
   );
 }
-
 
 // ==========================================
 // 6. MESSAGE BUBBLE
@@ -224,22 +204,17 @@ function MessageBubble({
           </time>
 
           {ownMessage && !deleted && (
-            <MessageStatus
-              edited={Boolean(message.edited_at)}
-            />
+            <MessageStatus edited={Boolean(message.edited_at)} />
           )}
 
           {!ownMessage && message.edited_at && !deleted && (
-            <span className="text-[10px] opacity-60">
-              Edited
-            </span>
+            <span className="text-[10px] opacity-60">Edited</span>
           )}
         </div>
       </div>
     </article>
   );
 }
-
 
 // ==========================================
 // 7. MESSAGING COMPONENT
@@ -265,7 +240,6 @@ export default function Messaging({
 
   const mountedRef = useRef(true);
 
-
   // ========================================
   // 8. LOAD RECENT MESSAGES
   // ========================================
@@ -273,10 +247,7 @@ export default function Messaging({
   const refreshMessages = useCallback(async () => {
     const supabase = createClient();
 
-    const {
-      data,
-      error: queryError,
-    } = await supabase
+    const { data, error: queryError } = await supabase
       .from("messages")
       .select(
         "id, conversation_id, sender_id, body, message_type, created_at, edited_at, deleted_at",
@@ -299,7 +270,6 @@ export default function Messaging({
     return orderedMessages;
   }, [conversationId]);
 
-
   // ========================================
   // 9. MARK CONVERSATION AS READ
   // ========================================
@@ -309,18 +279,12 @@ export default function Messaging({
       return;
     }
 
-    const result = await markConversationReadAction(
-      conversationId,
-    );
+    const result = await markConversationReadAction(conversationId);
 
     if (!result.success) {
-      console.error(
-        "Could not update conversation read status:",
-        result.error,
-      );
+      console.error("Could not update conversation read status:", result.error);
     }
   }, [conversationId]);
-
 
   // ========================================
   // 10. INITIAL LOAD AND REALTIME
@@ -345,10 +309,7 @@ export default function Messaging({
 
         await markAsRead();
       } catch (loadError) {
-        console.error(
-          "Conversation messages could not be loaded:",
-          loadError,
-        );
+        console.error("Conversation messages could not be loaded:", loadError);
 
         if (active) {
           setError(
@@ -372,10 +333,7 @@ export default function Messaging({
         void refreshMessages()
           .then(() => markAsRead())
           .catch((refreshError) => {
-            console.error(
-              "Realtime message refresh failed:",
-              refreshError,
-            );
+            console.error("Realtime message refresh failed:", refreshError);
           });
       },
       (status) => {
@@ -410,28 +368,17 @@ export default function Messaging({
       }
     }
 
-    document.addEventListener(
-      "visibilitychange",
-      handleVisibilityChange,
-    );
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       active = false;
       mountedRef.current = false;
 
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibilityChange,
-      );
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
 
       void supabase.removeChannel(channel);
     };
-  }, [
-    conversationId,
-    markAsRead,
-    refreshMessages,
-  ]);
-
+  }, [conversationId, markAsRead, refreshMessages]);
 
   // ========================================
   // 11. SCROLL TO LATEST MESSAGE
@@ -444,14 +391,11 @@ export default function Messaging({
     });
   }, [messages]);
 
-
   // ========================================
   // 12. SEND MESSAGE
   // ========================================
 
-  async function handleSendMessage(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const body = messageText.trim();
@@ -472,16 +416,10 @@ export default function Messaging({
     setError(null);
 
     try {
-      const result = await sendMessageAction(
-        conversationId,
-        body,
-      );
+      const result = await sendMessageAction(conversationId, body);
 
       if (!result.success) {
-        setError(
-          result.error ??
-            "Your message could not be sent.",
-        );
+        setError(result.error ?? "Your message could not be sent.");
 
         return;
       }
@@ -507,14 +445,11 @@ export default function Messaging({
     }
   }
 
-
   // ========================================
   // 13. KEYBOARD SHORTCUTS
   // ========================================
 
-  function handleComposerKeyDown(
-    event: KeyboardEvent<HTMLTextAreaElement>,
-  ) {
+  function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (
       event.key === "Enter" &&
       !event.shiftKey &&
@@ -525,7 +460,6 @@ export default function Messaging({
       event.currentTarget.form?.requestSubmit();
     }
   }
-
 
   // ========================================
   // 14. RENDER
@@ -548,11 +482,7 @@ export default function Messaging({
         </span>
 
         {connectionState === "connected" ? (
-          <Wifi
-            size={14}
-            className="text-success"
-            aria-label="Connected"
-          />
+          <Wifi size={14} className="text-success" aria-label="Connected" />
         ) : (
           <WifiOff
             size={14}
@@ -561,7 +491,6 @@ export default function Messaging({
           />
         )}
       </div>
-
 
       {/* Message history */}
 
@@ -580,14 +509,9 @@ export default function Messaging({
           </div>
         ) : error && messages.length === 0 ? (
           <div className="flex min-h-[300px] flex-col items-center justify-center text-center">
-            <MessageCircle
-              size={28}
-              className="text-muted-foreground"
-            />
+            <MessageCircle size={28} className="text-muted-foreground" />
 
-            <p className="mt-3 text-sm font-medium">
-              Unable to load messages
-            </p>
+            <p className="mt-3 text-sm font-medium">Unable to load messages</p>
 
             <p className="mt-1 max-w-xs text-xs text-muted-foreground">
               {error}
@@ -621,9 +545,7 @@ export default function Messaging({
               <MessageCircle size={25} />
             </div>
 
-            <h2 className="mt-4 font-semibold">
-              Start the conversation
-            </h2>
+            <h2 className="mt-4 font-semibold">Start the conversation</h2>
 
             <p className="mt-2 max-w-xs text-sm text-muted-foreground">
               Send your first message. It will appear here.
@@ -640,8 +562,7 @@ export default function Messaging({
                 message.created_at,
               );
 
-            const ownMessage =
-              message.sender_id === currentUserId;
+            const ownMessage = message.sender_id === currentUserId;
 
             return (
               <div key={message.id} className="space-y-4">
@@ -667,7 +588,6 @@ export default function Messaging({
         <div ref={bottomRef} />
       </div>
 
-
       {/* Error feedback */}
 
       {error && messages.length > 0 && (
@@ -679,17 +599,13 @@ export default function Messaging({
         </div>
       )}
 
-
       {/* Composer */}
 
       <form
         onSubmit={handleSendMessage}
         className="flex items-end gap-2 border-t border-border p-3 sm:p-4"
       >
-        <label
-          htmlFor="message-composer"
-          className="sr-only"
-        >
+        <label htmlFor="message-composer" className="sr-only">
           Write a message
         </label>
 
@@ -698,9 +614,7 @@ export default function Messaging({
           id="message-composer"
           value={messageText}
           onChange={(event) => {
-            setMessageText(
-              event.target.value.slice(0, MESSAGE_MAX_LENGTH),
-            );
+            setMessageText(event.target.value.slice(0, MESSAGE_MAX_LENGTH));
 
             if (error) {
               setError(null);
@@ -722,10 +636,7 @@ export default function Messaging({
             className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {sending ? (
-              <LoaderCircle
-                size={18}
-                className="animate-spin"
-              />
+              <LoaderCircle size={18} className="animate-spin" />
             ) : (
               <Send size={18} />
             )}

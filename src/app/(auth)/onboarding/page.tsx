@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -47,24 +46,17 @@ export default function OnboardingPage() {
         const metadata = user.user_metadata ?? {};
 
         const suggestedName =
-          metadata.full_name ??
-          metadata.name ??
-          metadata.display_name ??
-          "";
+          metadata.full_name ?? metadata.name ?? metadata.display_name ?? "";
 
         setDisplayName(
-          typeof suggestedName === "string"
-            ? suggestedName.slice(0, 40)
-            : "",
+          typeof suggestedName === "string" ? suggestedName.slice(0, 40) : "",
         );
 
         setCheckingUser(false);
       } catch {
         if (!active) return;
 
-        setError(
-          "We couldn't load your account. Please try again.",
-        );
+        setError("We couldn't load your account. Please try again.");
 
         setCheckingUser(false);
       }
@@ -77,9 +69,7 @@ export default function OnboardingPage() {
     };
   }, [router]);
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (loading) return;
@@ -90,9 +80,7 @@ export default function OnboardingPage() {
     const cleanUsername = username.trim().toLowerCase();
 
     if (cleanDisplayName.length < 2) {
-      setError(
-        "Your display name must contain at least 2 characters.",
-      );
+      setError("Your display name must contain at least 2 characters.");
       return;
     }
 
@@ -126,9 +114,7 @@ export default function OnboardingPage() {
       router.replace("/chats");
       router.refresh();
     } catch {
-      setError(
-        "Something went wrong while setting up your account.",
-      );
+      setError("Something went wrong while setting up your account.");
     } finally {
       setLoading(false);
     }
@@ -141,10 +127,7 @@ export default function OnboardingPage() {
         role="status"
         aria-label="Loading account"
       >
-        <LoaderCircle
-          size={26}
-          className="animate-spin text-primary"
-        />
+        <LoaderCircle size={26} className="animate-spin text-primary" />
       </div>
     );
   }
@@ -157,13 +140,11 @@ export default function OnboardingPage() {
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold tracking-tight">
-            Make it yours
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight">Make it yours</h1>
 
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Set up your Elora profile so friends can recognize
-            and connect with you.
+            Set up your Elora profile so friends can recognize and connect with
+            you.
           </p>
         </div>
       </div>
@@ -173,23 +154,14 @@ export default function OnboardingPage() {
           role="alert"
           className="flex items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
         >
-          <AlertCircle
-            size={18}
-            className="mt-0.5 shrink-0"
-          />
+          <AlertCircle size={18} className="mt-0.5 shrink-0" />
           <p>{error}</p>
         </div>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-5"
-      >
+      <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-2">
-          <label
-            htmlFor="displayName"
-            className="text-sm font-medium"
-          >
+          <label htmlFor="displayName" className="text-sm font-medium">
             Display name
           </label>
 
@@ -202,9 +174,7 @@ export default function OnboardingPage() {
             minLength={2}
             maxLength={40}
             value={displayName}
-            onChange={(event) =>
-              setDisplayName(event.target.value)
-            }
+            onChange={(event) => setDisplayName(event.target.value)}
             placeholder="Your name"
             disabled={loading}
             className="w-full rounded-xl border border-input bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
@@ -216,17 +186,12 @@ export default function OnboardingPage() {
         </div>
 
         <div className="space-y-2">
-          <label
-            htmlFor="username"
-            className="text-sm font-medium"
-          >
+          <label htmlFor="username" className="text-sm font-medium">
             Username
           </label>
 
           <div className="flex items-center rounded-xl border border-input bg-surface px-4 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
-            <span className="text-sm text-muted-foreground">
-              @
-            </span>
+            <span className="text-sm text-muted-foreground">@</span>
 
             <input
               id="username"
@@ -253,8 +218,7 @@ export default function OnboardingPage() {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            3–24 characters. Use lowercase letters, numbers
-            and underscores.
+            3–24 characters. Use lowercase letters, numbers and underscores.
           </p>
         </div>
 
@@ -274,10 +238,7 @@ export default function OnboardingPage() {
               </p>
             </div>
 
-            <CheckCircle2
-              size={18}
-              className="ml-auto shrink-0 text-primary"
-            />
+            <CheckCircle2 size={18} className="ml-auto shrink-0 text-primary" />
           </div>
         </div>
 
@@ -288,10 +249,7 @@ export default function OnboardingPage() {
         >
           {loading ? (
             <>
-              <LoaderCircle
-                size={18}
-                className="animate-spin"
-              />
+              <LoaderCircle size={18} className="animate-spin" />
               Setting up your profile...
             </>
           ) : (

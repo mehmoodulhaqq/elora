@@ -1,23 +1,16 @@
-
 /* ==========================================
    ELORA — CRITICAL FLOW TESTS
    File #67
    ========================================== */
 
-import {
-  test,
-  expect,
-} from "@playwright/test";
-
+import { test, expect } from "@playwright/test";
 
 // ==========================================
 // 1. WELCOME PAGE
 // ==========================================
 
 test.describe("Welcome experience", () => {
-  test("displays the Elora welcome page", async ({
-    page,
-  }) => {
+  test("displays the Elora welcome page", async ({ page }) => {
     await page.goto("/welcome");
 
     await expect(
@@ -39,10 +32,7 @@ test.describe("Welcome experience", () => {
     ).toBeVisible();
   });
 
-
-  test("navigates from welcome to registration", async ({
-    page,
-  }) => {
+  test("navigates from welcome to registration", async ({ page }) => {
     await page.goto("/welcome");
 
     await page
@@ -60,10 +50,7 @@ test.describe("Welcome experience", () => {
     ).toBeVisible();
   });
 
-
-  test("navigates from welcome to login", async ({
-    page,
-  }) => {
+  test("navigates from welcome to login", async ({ page }) => {
     await page.goto("/welcome");
 
     await page
@@ -82,15 +69,12 @@ test.describe("Welcome experience", () => {
   });
 });
 
-
 // ==========================================
 // 2. LOGIN PAGE
 // ==========================================
 
 test.describe("Login experience", () => {
-  test("displays the login form", async ({
-    page,
-  }) => {
+  test("displays the login form", async ({ page }) => {
     await page.goto("/login");
 
     await expect(
@@ -99,13 +83,9 @@ test.describe("Login experience", () => {
       }),
     ).toBeVisible();
 
-    await expect(
-      page.getByLabel("Email address"),
-    ).toBeVisible();
+    await expect(page.getByLabel("Email address")).toBeVisible();
 
-    await expect(
-      page.getByLabel("Password"),
-    ).toBeVisible();
+    await expect(page.getByLabel("Password")).toBeVisible();
 
     await expect(
       page.getByRole("button", {
@@ -114,10 +94,7 @@ test.describe("Login experience", () => {
     ).toBeVisible();
   });
 
-
-  test("contains the password recovery link", async ({
-    page,
-  }) => {
+  test("contains the password recovery link", async ({ page }) => {
     await page.goto("/login");
 
     await expect(
@@ -127,10 +104,7 @@ test.describe("Login experience", () => {
     ).toHaveAttribute("href", "/recover");
   });
 
-
-  test("navigates to registration", async ({
-    page,
-  }) => {
+  test("navigates to registration", async ({ page }) => {
     await page.goto("/login");
 
     await page
@@ -142,31 +116,24 @@ test.describe("Login experience", () => {
     await expect(page).toHaveURL(/\/register$/);
   });
 
-
-  test("requires email and password before submission", async ({
-    page,
-  }) => {
+  test("requires email and password before submission", async ({ page }) => {
     await page.goto("/login");
 
-    await expect(
-      page.getByLabel("Email address"),
-    ).toHaveAttribute("required", "");
+    await expect(page.getByLabel("Email address")).toHaveAttribute(
+      "required",
+      "",
+    );
 
-    await expect(
-      page.getByLabel("Password"),
-    ).toHaveAttribute("required", "");
+    await expect(page.getByLabel("Password")).toHaveAttribute("required", "");
   });
 });
-
 
 // ==========================================
 // 3. REGISTRATION PAGE
 // ==========================================
 
 test.describe("Registration experience", () => {
-  test("displays all registration fields", async ({
-    page,
-  }) => {
+  test("displays all registration fields", async ({ page }) => {
     await page.goto("/register");
 
     await expect(
@@ -175,9 +142,7 @@ test.describe("Registration experience", () => {
       }),
     ).toBeVisible();
 
-    await expect(
-      page.getByLabel("Email address"),
-    ).toBeVisible();
+    await expect(page.getByLabel("Email address")).toBeVisible();
 
     await expect(
       page.getByLabel("Password", {
@@ -185,9 +150,7 @@ test.describe("Registration experience", () => {
       }),
     ).toBeVisible();
 
-    await expect(
-      page.getByLabel("Confirm password"),
-    ).toBeVisible();
+    await expect(page.getByLabel("Confirm password")).toBeVisible();
 
     await expect(
       page.getByRole("button", {
@@ -196,25 +159,21 @@ test.describe("Registration experience", () => {
     ).toBeVisible();
   });
 
-
-  test("requires a valid email address", async ({
-    page,
-  }) => {
+  test("requires a valid email address", async ({ page }) => {
     await page.goto("/register");
 
-    await expect(
-      page.getByLabel("Email address"),
-    ).toHaveAttribute("type", "email");
+    await expect(page.getByLabel("Email address")).toHaveAttribute(
+      "type",
+      "email",
+    );
 
-    await expect(
-      page.getByLabel("Email address"),
-    ).toHaveAttribute("required", "");
+    await expect(page.getByLabel("Email address")).toHaveAttribute(
+      "required",
+      "",
+    );
   });
 
-
-  test("requires passwords of at least eight characters", async ({
-    page,
-  }) => {
+  test("requires passwords of at least eight characters", async ({ page }) => {
     await page.goto("/register");
 
     await expect(
@@ -223,15 +182,13 @@ test.describe("Registration experience", () => {
       }),
     ).toHaveAttribute("minlength", "8");
 
-    await expect(
-      page.getByLabel("Confirm password"),
-    ).toHaveAttribute("minlength", "8");
+    await expect(page.getByLabel("Confirm password")).toHaveAttribute(
+      "minlength",
+      "8",
+    );
   });
 
-
-  test("navigates back to login", async ({
-    page,
-  }) => {
+  test("navigates back to login", async ({ page }) => {
     await page.goto("/register");
 
     await page
@@ -244,15 +201,12 @@ test.describe("Registration experience", () => {
   });
 });
 
-
 // ==========================================
 // 4. AUTHENTICATED ROUTE PROTECTION
 // ==========================================
 
 test.describe("Authentication protection", () => {
-  test("redirects unauthenticated users from chats", async ({
-    page,
-  }) => {
+  test("redirects unauthenticated users from chats", async ({ page }) => {
     await page.goto("/chats");
 
     await expect(page).toHaveURL(/\/welcome$/);
@@ -264,28 +218,19 @@ test.describe("Authentication protection", () => {
     ).toBeVisible();
   });
 
-
-  test("redirects unauthenticated users from profile", async ({
-    page,
-  }) => {
+  test("redirects unauthenticated users from profile", async ({ page }) => {
     await page.goto("/profile");
 
     await expect(page).toHaveURL(/\/welcome$/);
   });
 
-
-  test("redirects unauthenticated users from updates", async ({
-    page,
-  }) => {
+  test("redirects unauthenticated users from updates", async ({ page }) => {
     await page.goto("/updates");
 
     await expect(page).toHaveURL(/\/welcome$/);
   });
 
-
-  test("redirects unauthenticated users from calls", async ({
-    page,
-  }) => {
+  test("redirects unauthenticated users from calls", async ({ page }) => {
     await page.goto("/calls");
 
     await expect(page).toHaveURL(/\/welcome$/);

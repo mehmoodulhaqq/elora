@@ -1,4 +1,3 @@
-
 /* ==========================================
    ELORA — SUPABASE BROWSER CLIENT
    File #19
@@ -9,15 +8,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/types";
 
-
 // ==========================================
 // 1. ENVIRONMENT CONFIGURATION
 // ==========================================
 
 function getSupabaseEnvironment() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const publishableKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !publishableKey) {
     throw new Error(
@@ -31,13 +28,11 @@ function getSupabaseEnvironment() {
   };
 }
 
-
 // ==========================================
 // 2. BROWSER CLIENT
 // ==========================================
 
 let browserClient: SupabaseClient<Database> | undefined;
-
 
 export function createClient(): SupabaseClient<Database> {
   if (typeof window === "undefined") {
@@ -49,10 +44,7 @@ export function createClient(): SupabaseClient<Database> {
   if (!browserClient) {
     const { url, publishableKey } = getSupabaseEnvironment();
 
-    browserClient = createBrowserClient<Database>(
-      url,
-      publishableKey,
-    );
+    browserClient = createBrowserClient<Database>(url, publishableKey);
   }
 
   return browserClient;

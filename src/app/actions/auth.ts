@@ -1,4 +1,3 @@
-
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -22,9 +21,7 @@ export async function resendSignupVerification(
   try {
     const supabase = await createClient();
 
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      "http://localhost:3000";
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
     const emailRedirectTo = new URL(
       "/auth/callback?next=%2Fonboarding",
@@ -53,8 +50,7 @@ export async function resendSignupVerification(
   } catch {
     return {
       success: false,
-      error:
-        "Something went wrong. Please try again later.",
+      error: "Something went wrong. Please try again later.",
     };
   }
 }

@@ -1,4 +1,3 @@
-
 /* ==========================================
    ELORA — AI API ROUTE
    File #57
@@ -6,14 +5,9 @@
 
 import { NextResponse } from "next/server";
 
-import {
-  generateAiResponse,
-  isAiConfigured,
-  type AiMessage,
-} from "@/lib/ai";
+import { generateAiResponse, isAiConfigured, type AiMessage } from "@/lib/ai";
 
 import { createClient } from "@/lib/supabase/server";
-
 
 // ==========================================
 // 1. ROUTE CONFIGURATION
@@ -29,15 +23,11 @@ const AI_REQUEST_LIMITS = {
   maxTotalCharacters: 24000,
 } as const;
 
-
 // ==========================================
 // 2. RESPONSE HELPERS
 // ==========================================
 
-function jsonError(
-  message: string,
-  status: number,
-) {
+function jsonError(message: string, status: number) {
   return NextResponse.json(
     { success: false, error: message },
     {
@@ -49,14 +39,11 @@ function jsonError(
   );
 }
 
-
 // ==========================================
 // 3. INPUT VALIDATION
 // ==========================================
 
-function validateMessages(
-  value: unknown,
-): AiMessage[] | null {
+function validateMessages(value: unknown): AiMessage[] | null {
   if (
     !Array.isArray(value) ||
     value.length === 0 ||
@@ -81,10 +68,7 @@ function validateMessages(
     const role = item.role;
     const content = item.content;
 
-    if (
-      role !== "user" &&
-      role !== "assistant"
-    ) {
+    if (role !== "user" && role !== "assistant") {
       return null;
     }
 
@@ -97,10 +81,7 @@ function validateMessages(
     }
 
     const normalizedContent = content
-      .replace(
-        /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,
-        "",
-      )
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
       .trim();
 
     if (!normalizedContent) {
@@ -109,10 +90,7 @@ function validateMessages(
 
     totalCharacters += normalizedContent.length;
 
-    if (
-      totalCharacters >
-      AI_REQUEST_LIMITS.maxTotalCharacters
-    ) {
+    if (totalCharacters > AI_REQUEST_LIMITS.maxTotalCharacters) {
       return null;
     }
 
@@ -122,15 +100,12 @@ function validateMessages(
     });
   }
 
-  if (
-    messages[messages.length - 1]?.role !== "user"
-  ) {
+  if (messages[messages.length - 1]?.role !== "user") {
     return null;
   }
 
   return messages;
 }
-
 
 // ==========================================
 // 4. POST — GENERATE AI RESPONSE
@@ -141,35 +116,24 @@ export async function POST(request: Request) {
   // Check request content type
   // ----------------------------------------
 
-  const contentType =
-    request.headers.get("content-type") ?? "";
+  const contentType = request.headers.get("content-type") ?? "";
 
   if (!contentType.toLowerCase().includes("application/json")) {
-    return jsonError(
-      "The request must use JSON.",
-      415,
-    );
+    return jsonError("The request must use JSON.", 415);
   }
-
 
   // ----------------------------------------
   // Check declared request size
   // ----------------------------------------
 
-  const declaredLength = Number(
-    request.headers.get("content-length") ?? 0,
-  );
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
 
   if (
     Number.isFinite(declaredLength) &&
     declaredLength > AI_REQUEST_LIMITS.maxBodyBytes
   ) {
-    return jsonError(
-      "The request is too large.",
-      413,
-    );
+    return jsonError("The request is too large.", 413);
   }
-
 
   // ----------------------------------------
   // Read and enforce actual body size
@@ -180,23 +144,14 @@ export async function POST(request: Request) {
   try {
     rawBody = await request.text();
   } catch {
-    return jsonError(
-      "The request body could not be read.",
-      400,
-    );
+    return jsonError("The request body could not be read.", 400);
   }
 
-  const actualBodySize = new TextEncoder().encode(
-    rawBody,
-  ).byteLength;
+  const actualBodySize = new TextEncoder().encode(rawBody).byteLength;
 
   if (actualBodySize > AI_REQUEST_LIMITS.maxBodyBytes) {
-    return jsonError(
-      "The request is too large.",
-      413,
-    );
+    return jsonError("The request is too large.", 413);
   }
-
 
   // ----------------------------------------
   // Parse JSON
@@ -207,31 +162,18 @@ export async function POST(request: Request) {
   try {
     body = JSON.parse(rawBody);
   } catch {
-    return jsonError(
-      "The request contains invalid JSON.",
-      400,
-    );
+    return jsonError("The request contains invalid JSON.", 400);
   }
 
-  if (
-    !body ||
-    typeof body !== "object" ||
-    !("messages" in body)
-  ) {
-    return jsonError(
-      "A conversation message is required.",
-      400,
-    );
+  if (!body || typeof body !== "object" || !("messages" in body)) {
+    return jsonError("A conversation message is required.", 400);
   }
-
 
   // ----------------------------------------
   // Validate conversation messages
   // ----------------------------------------
 
-  const messages = validateMessages(
-    body.messages,
-  );
+  const messages = validateMessages(body.messages);
 
   if (!messages) {
     return jsonError(
@@ -240,18 +182,13 @@ export async function POST(request: Request) {
     );
   }
 
-
   // ----------------------------------------
   // Check AI configuration
   // ----------------------------------------
 
   if (!isAiConfigured()) {
-    return jsonError(
-      "Elora AI is not configured yet.",
-      503,
-    );
+    return jsonError("Elora AI is not configured yet.", 503);
   }
-
 
   // ----------------------------------------
   // Authenticate the current user
@@ -265,38 +202,24 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    return jsonError(
-      "Your session has expired. Please sign in again.",
-      401,
-    );
+    return jsonError("Your session has expired. Please sign in again.", 401);
   }
-
 
   // ----------------------------------------
   // Retrieve the user's display name
   // ----------------------------------------
 
-  const {
-    data: profile,
-    error: profileError,
-  } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("display_name")
     .eq("id", user.id)
     .maybeSingle();
 
   if (profileError) {
-    console.error(
-      "Elora AI profile lookup failed:",
-      profileError,
-    );
+    console.error("Elora AI profile lookup failed:", profileError);
 
-    return jsonError(
-      "Your account information could not be loaded.",
-      500,
-    );
+    return jsonError("Your account information could not be loaded.", 500);
   }
-
 
   // ----------------------------------------
   // Generate AI response
@@ -327,9 +250,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error(
       "Elora AI request failed:",
-      error instanceof Error
-        ? error.message
-        : "Unknown error",
+      error instanceof Error ? error.message : "Unknown error",
     );
 
     return jsonError(

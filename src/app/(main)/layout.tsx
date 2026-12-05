@@ -1,4 +1,3 @@
-
 /* ==========================================
    ELORA — AUTHENTICATED APP LAYOUT
    File #26
@@ -14,7 +13,6 @@ import { getThemeOrFallback } from "@/lib/appearance";
 
 import { createClient } from "@/lib/supabase/server";
 
-
 // ==========================================
 // 1. LAYOUT PROPS
 // ==========================================
@@ -23,7 +21,6 @@ interface MainLayoutProps {
   children: ReactNode;
 }
 
-
 // ==========================================
 // 2. AUTHENTICATED APPLICATION LAYOUT
 // ==========================================
@@ -31,7 +28,6 @@ interface MainLayoutProps {
 export default async function MainLayout({
   children,
 }: Readonly<MainLayoutProps>) {
-
   // ----------------------------------------
   // Authenticate the current user
   // ----------------------------------------
@@ -47,39 +43,27 @@ export default async function MainLayout({
     redirect("/welcome");
   }
 
-
   // ----------------------------------------
   // Load the user's appearance preferences
   // ----------------------------------------
 
-  const {
-    data: preferences,
-  } = await supabase
+  const { data: preferences } = await supabase
     .from("user_preferences")
-    .select(
-      "theme_id, reduced_motion, animations_enabled",
-    )
+    .select("theme_id, reduced_motion, animations_enabled")
     .eq("user_id", user.id)
     .maybeSingle();
-
 
   // ----------------------------------------
   // Resolve appearance settings
   // ----------------------------------------
 
-  const themeId = getThemeOrFallback(
-    preferences?.theme_id,
-  );
+  const themeId = getThemeOrFallback(preferences?.theme_id);
 
-  const reducedMotion =
-    preferences?.reduced_motion ?? false;
+  const reducedMotion = preferences?.reduced_motion ?? false;
 
-  const animationsEnabled =
-    preferences?.animations_enabled ?? true;
+  const animationsEnabled = preferences?.animations_enabled ?? true;
 
-  const motionDisabled =
-    reducedMotion || !animationsEnabled;
-
+  const motionDisabled = reducedMotion || !animationsEnabled;
 
   // ----------------------------------------
   // Render authenticated application
@@ -91,9 +75,7 @@ export default async function MainLayout({
       data-reduced-motion={String(motionDisabled)}
       className="min-h-screen"
     >
-      <AppShell>
-        {children}
-      </AppShell>
+      <AppShell>{children}</AppShell>
     </div>
   );
 }

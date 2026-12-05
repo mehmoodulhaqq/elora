@@ -1,4 +1,3 @@
-
 /* ==========================================
    ELORA — INDIVIDUAL CALL PAGE
    File #62
@@ -6,14 +5,11 @@
 
 import { notFound, redirect } from "next/navigation";
 
-import Calls, {
-  type ActiveCall,
-} from "@/components/calls";
+import Calls, { type ActiveCall } from "@/components/calls";
 
 import { createClient } from "@/lib/supabase/server";
 
 import { isValidUuid } from "@/lib/security";
-
 
 // ==========================================
 // 1. PAGE PROPS
@@ -25,16 +21,12 @@ interface CallPageProps {
   }>;
 }
 
-
 // ==========================================
 // 2. CALL PAGE
 // ==========================================
 
-export default async function CallPage({
-  params,
-}: CallPageProps) {
+export default async function CallPage({ params }: CallPageProps) {
   const { callId } = await params;
-
 
   // ========================================
   // 3. VALIDATE CALL ID
@@ -43,7 +35,6 @@ export default async function CallPage({
   if (!isValidUuid(callId)) {
     notFound();
   }
-
 
   // ========================================
   // 4. AUTHENTICATE USER
@@ -60,15 +51,11 @@ export default async function CallPage({
     redirect("/welcome");
   }
 
-
   // ========================================
   // 5. VERIFY CALL PARTICIPATION
   // ========================================
 
-  const {
-    data: participation,
-    error: participationError,
-  } = await supabase
+  const { data: participation, error: participationError } = await supabase
     .from("call_participants")
     .select("call_id, user_id, joined_at, left_at")
     .eq("call_id", callId)
@@ -79,15 +66,11 @@ export default async function CallPage({
     notFound();
   }
 
-
   // ========================================
   // 6. LOAD CALL
   // ========================================
 
-  const {
-    data: call,
-    error: callError,
-  } = await supabase
+  const { data: call, error: callError } = await supabase
     .from("calls")
     .select(
       "id, conversation_id, initiated_by, call_type, status, started_at, ended_at, created_at",
@@ -99,15 +82,11 @@ export default async function CallPage({
     notFound();
   }
 
-
   // ========================================
   // 7. LOAD PARTICIPANTS
   // ========================================
 
-  const {
-    data: participants,
-    error: participantsError,
-  } = await supabase
+  const { data: participants, error: participantsError } = await supabase
     .from("call_participants")
     .select("user_id, joined_at, left_at")
     .eq("call_id", callId);
@@ -117,35 +96,26 @@ export default async function CallPage({
   }
 
   const peer = participants.find(
-    (participant) =>
-      participant.user_id !== user.id,
+    (participant) => participant.user_id !== user.id,
   );
 
   if (!peer) {
     notFound();
   }
 
-
   // ========================================
   // 8. LOAD PEER PROFILE
   // ========================================
 
-  const {
-    data: peerProfile,
-    error: peerProfileError,
-  } = await supabase
+  const { data: peerProfile, error: peerProfileError } = await supabase
     .from("profiles")
     .select("id, username, display_name")
     .eq("id", peer.user_id)
     .maybeSingle();
 
   if (peerProfileError) {
-    console.error(
-      "Call peer profile query failed:",
-      peerProfileError,
-    );
+    console.error("Call peer profile query failed:", peerProfileError);
   }
-
 
   // ========================================
   // 9. PREPARE ACTIVE CALL
@@ -160,11 +130,8 @@ export default async function CallPage({
     peerId: peer.user_id,
     peerName:
       peerProfile?.display_name ||
-      (peerProfile?.username
-        ? `@${peerProfile.username}`
-        : "Elora user"),
+      (peerProfile?.username ? `@${peerProfile.username}` : "Elora user"),
   };
-
 
   // ========================================
   // 10. RENDER CALL INTERFACE

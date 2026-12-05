@@ -5,7 +5,6 @@
 
 import "server-only";
 
-
 // ==========================================
 // 1. TYPES
 // ==========================================
@@ -28,7 +27,6 @@ export interface GenerateAiResponseResult {
   provider: "google";
 }
 
-
 // ==========================================
 // 2. CONFIGURATION
 // ==========================================
@@ -43,7 +41,6 @@ const AI_LIMITS = {
 
 const GEMINI_API_BASE =
   "https://generativelanguage.googleapis.com/v1beta/models";
-
 
 // ==========================================
 // 3. SYSTEM INSTRUCTIONS
@@ -96,48 +93,32 @@ RESPONSE STYLE
 - Provide more detail when the user asks for it.
 `.trim();
 
-
 // ==========================================
 // 4. MODEL CONFIGURATION
 // ==========================================
 
 function getConfiguredModels(): string[] {
-  const primary =
-    process.env.AI_MODEL?.trim() ||
-    "gemini-3.8-flash";
+  const primary = process.env.AI_MODEL?.trim() || "gemini-3.8-flash";
 
   const fallbacks = [
     process.env.AI_FALLBACK_MODEL_1?.trim(),
     process.env.AI_FALLBACK_MODEL_2?.trim(),
-  ].filter(
-    (model): model is string =>
-      Boolean(model),
-  );
+  ].filter((model): model is string => Boolean(model));
 
-  return [
-    ...new Set([
-      primary,
-      ...fallbacks,
-    ]),
-  ];
+  return [...new Set([primary, ...fallbacks])];
 }
-
 
 // ==========================================
 // 5. INPUT VALIDATION
 // ==========================================
 
-function validateMessages(
-  messages: readonly AiMessage[],
-): AiMessage[] {
+function validateMessages(messages: readonly AiMessage[]): AiMessage[] {
   if (!Array.isArray(messages) || messages.length === 0) {
     throw new Error("Please provide a conversation message.");
   }
 
   if (messages.length > AI_LIMITS.maxMessages) {
-    throw new Error(
-      "This conversation contains too many messages.",
-    );
+    throw new Error("This conversation contains too many messages.");
   }
 
   let totalCharacters = 0;
@@ -145,8 +126,7 @@ function validateMessages(
   const validatedMessages = messages.map((message) => {
     if (
       !message ||
-      (message.role !== "user" &&
-        message.role !== "assistant") ||
+      (message.role !== "user" && message.role !== "assistant") ||
       typeof message.content !== "string"
     ) {
       throw new Error("The conversation contains an invalid message.");
@@ -159,9 +139,7 @@ function validateMessages(
     }
 
     if (content.length > AI_LIMITS.maxMessageLength) {
-      throw new Error(
-        "A message exceeds the maximum allowed length.",
-      );
+      throw new Error("A message exceeds the maximum allowed length.");
     }
 
     totalCharacters += content.length;
@@ -173,31 +151,21 @@ function validateMessages(
   });
 
   if (totalCharacters > AI_LIMITS.maxTotalCharacters) {
-    throw new Error(
-      "The conversation exceeds the maximum context size.",
-    );
+    throw new Error("The conversation exceeds the maximum context size.");
   }
 
-  if (
-    validatedMessages[validatedMessages.length - 1]?.role !==
-    "user"
-  ) {
-    throw new Error(
-      "The latest conversation message must come from the user.",
-    );
+  if (validatedMessages[validatedMessages.length - 1]?.role !== "user") {
+    throw new Error("The latest conversation message must come from the user.");
   }
 
   return validatedMessages;
 }
 
-
 // ==========================================
 // 6. BUILD SYSTEM PROMPT
 // ==========================================
 
-function buildSystemPrompt(
-  userDisplayName?: string | null,
-): string {
+function buildSystemPrompt(userDisplayName?: string | null): string {
   const safeName = userDisplayName
     ?.replace(/[\u0000-\u001F\u007F]/g, "")
     .trim()
@@ -214,7 +182,6 @@ function buildSystemPrompt(
     "Use their name naturally only when appropriate.",
   ].join("\n");
 }
-
 
 // ==========================================
 // 7. GEMINI RESPONSE TYPES
@@ -241,7 +208,6 @@ interface GeminiResponse {
   };
 }
 
-
 // ==========================================
 // 8. REQUEST GEMINI
 // ==========================================
@@ -257,9 +223,7 @@ async function requestGemini(
     `?key=${encodeURIComponent(apiKey)}`;
 
   const contents = messages.map((message) => ({
-    role: message.role === "assistant"
-      ? "model"
-      : "user",
+    role: message.role === "assistant" ? "model" : "user",
 
     parts: [
       {
@@ -297,29 +261,23 @@ async function requestGemini(
 
       cache: "no-store",
 
-      signal: AbortSignal.timeout(
-        AI_LIMITS.timeoutMs,
-      ),
+      signal: AbortSignal.timeout(AI_LIMITS.timeoutMs),
     });
   } catch {
-    throw new Error(
-      "Elora AI could not connect to its AI provider.",
-    );
+    throw new Error("Elora AI could not connect to its AI provider.");
   }
-
 
   // ----------------------------------------
   // Handle provider errors
   // ----------------------------------------
 
   if (!response.ok) {
-    const errorBody = await response
+    const errorBody = (await response
       .json()
-      .catch(() => null) as GeminiResponse | null;
+      .catch(() => null)) as GeminiResponse | null;
 
     const providerMessage =
-      errorBody?.error?.message ??
-      `Gemini returned HTTP ${response.status}.`;
+      errorBody?.error?.message ?? `Gemini returned HTTP ${response.status}.`;
 
     console.error(
       "Gemini request failed:",
@@ -327,22 +285,17 @@ async function requestGemini(
       providerMessage.slice(0, 300),
     );
 
-    throw new Error(
-      `AI_PROVIDER_ERROR_${response.status}`,
-    );
+    throw new Error(`AI_PROVIDER_ERROR_${response.status}`);
   }
-
 
   // ----------------------------------------
   // Parse response
   // ----------------------------------------
 
-  const data = await response.json() as GeminiResponse;
+  const data = (await response.json()) as GeminiResponse;
 
   if (data.promptFeedback?.blockReason) {
-    throw new Error(
-      "The request could not be processed by the AI provider.",
-    );
+    throw new Error("The request could not be processed by the AI provider.");
   }
 
   const candidate = data.candidates?.[0];
@@ -353,14 +306,11 @@ async function requestGemini(
     .trim();
 
   if (!generatedText) {
-    throw new Error(
-      "Elora AI did not receive a usable response.",
-    );
+    throw new Error("Elora AI did not receive a usable response.");
   }
 
   return generatedText;
 }
-
 
 // ==========================================
 // 9. GENERATE AI RESPONSE
@@ -369,14 +319,10 @@ async function requestGemini(
 export async function generateAiResponse(
   options: GenerateAiResponseOptions,
 ): Promise<GenerateAiResponseResult> {
-  const provider = (
-    process.env.AI_PROVIDER ?? "google"
-  ).trim().toLowerCase();
+  const provider = (process.env.AI_PROVIDER ?? "google").trim().toLowerCase();
 
   if (provider !== "google") {
-    throw new Error(
-      "The configured AI provider is not supported yet.",
-    );
+    throw new Error("The configured AI provider is not supported yet.");
   }
 
   const apiKey = process.env.AI_API_KEY;
@@ -387,13 +333,9 @@ export async function generateAiResponse(
     );
   }
 
-  const messages = validateMessages(
-    options.messages,
-  );
+  const messages = validateMessages(options.messages);
 
-  const systemPrompt = buildSystemPrompt(
-    options.userDisplayName,
-  );
+  const systemPrompt = buildSystemPrompt(options.userDisplayName);
 
   const models = getConfiguredModels();
 
@@ -401,12 +343,7 @@ export async function generateAiResponse(
 
   for (const model of models) {
     try {
-      const text = await requestGemini(
-        model,
-        apiKey,
-        systemPrompt,
-        messages,
-      );
+      const text = await requestGemini(model, apiKey, systemPrompt, messages);
 
       return {
         text,
@@ -419,18 +356,14 @@ export async function generateAiResponse(
       // Try the next configured model if this one fails.
       console.error(
         `Elora AI model failed: ${model}`,
-        error instanceof Error
-          ? error.message
-          : "Unknown provider error",
+        error instanceof Error ? error.message : "Unknown provider error",
       );
     }
   }
 
   console.error(
     "All configured Elora AI models failed.",
-    lastError instanceof Error
-      ? lastError.message
-      : "Unknown error",
+    lastError instanceof Error ? lastError.message : "Unknown error",
   );
 
   throw new Error(
@@ -438,16 +371,13 @@ export async function generateAiResponse(
   );
 }
 
-
 // ==========================================
 // 10. AI CONFIGURATION STATUS
 // ==========================================
 
 export function isAiConfigured(): boolean {
   return (
-    (process.env.AI_PROVIDER ?? "google")
-      .trim()
-      .toLowerCase() === "google" &&
+    (process.env.AI_PROVIDER ?? "google").trim().toLowerCase() === "google" &&
     Boolean(process.env.AI_API_KEY)
   );
 }

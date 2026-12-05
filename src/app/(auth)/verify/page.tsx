@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useState } from "react";
@@ -46,9 +45,7 @@ function VerifyContent() {
         "A new verification email has been sent. Please check your inbox.",
       );
     } catch {
-      setError(
-        "Something went wrong. Please try again later.",
-      );
+      setError("Something went wrong. Please try again later.");
     } finally {
       setLoading(false);
     }
@@ -65,14 +62,11 @@ function VerifyContent() {
       {/* Heading */}
 
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">
-          Check your inbox
-        </h1>
+        <h1 className="text-2xl font-bold tracking-tight">Check your inbox</h1>
 
         <p className="text-sm leading-relaxed text-muted-foreground">
-          We've sent you an email with a verification
-          link. Open it to confirm your email address
-          and continue setting up your Elora account.
+          We&apos;ve sent you an email with a verification link. Open it to
+          confirm your email address and continue setting up your Elora account.
         </p>
       </div>
 
@@ -84,9 +78,7 @@ function VerifyContent() {
             Verification email sent to
           </p>
 
-          <p className="break-all text-sm font-semibold">
-            {email}
-          </p>
+          <p className="break-all text-sm font-semibold">{email}</p>
         </div>
       )}
 
@@ -94,38 +86,27 @@ function VerifyContent() {
 
       <div className="space-y-4 rounded-xl bg-surface-muted p-4 text-left">
         <div className="flex items-start gap-3">
-          <ShieldCheck
-            size={18}
-            className="mt-0.5 shrink-0 text-primary"
-          />
+          <ShieldCheck size={18} className="mt-0.5 shrink-0 text-primary" />
 
           <div>
-            <p className="text-sm font-medium">
-              Verify your email
-            </p>
+            <p className="text-sm font-medium">Verify your email</p>
 
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Click the verification link in the email
-              sent by Supabase. This confirms that you
-              own the email address.
+              Click the verification link in the email sent by Supabase. This
+              confirms that you own the email address.
             </p>
           </div>
         </div>
 
         <div className="flex items-start gap-3">
-          <MailCheck
-            size={18}
-            className="mt-0.5 shrink-0 text-primary"
-          />
+          <MailCheck size={18} className="mt-0.5 shrink-0 text-primary" />
 
           <div>
-            <p className="text-sm font-medium">
-              Check your spam folder
-            </p>
+            <p className="text-sm font-medium">Check your spam folder</p>
 
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              If the email doesn't appear in your inbox,
-              check your spam or junk folder.
+              If the email doesn&apos;t appear in your inbox, check your spam or
+              junk folder.
             </p>
           </div>
         </div>
@@ -138,10 +119,7 @@ function VerifyContent() {
           role="status"
           className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3 text-left text-sm text-foreground"
         >
-          <CheckCircle2
-            size={18}
-            className="mt-0.5 shrink-0 text-primary"
-          />
+          <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-primary" />
           <p>{message}</p>
         </div>
       )}
@@ -151,10 +129,7 @@ function VerifyContent() {
           role="alert"
           className="flex items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-left text-sm text-destructive"
         >
-          <AlertCircle
-            size={18}
-            className="mt-0.5 shrink-0"
-          />
+          <AlertCircle size={18} className="mt-0.5 shrink-0" />
           <p>{error}</p>
         </div>
       )}
@@ -164,7 +139,7 @@ function VerifyContent() {
       {email && (
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">
-            Didn't receive the email?
+            Didn&apos;t receive the email?
           </p>
 
           <button
@@ -175,10 +150,7 @@ function VerifyContent() {
           >
             {loading ? (
               <>
-                <LoaderCircle
-                  size={16}
-                  className="animate-spin"
-                />
+                <LoaderCircle size={16} className="animate-spin" />
                 Sending...
               </>
             ) : (
@@ -224,10 +196,7 @@ export default function VerifyPage() {
     <Suspense
       fallback={
         <div className="flex justify-center py-12">
-          <LoaderCircle
-            size={24}
-            className="animate-spin text-primary"
-          />
+          <LoaderCircle size={24} className="animate-spin text-primary" />
         </div>
       }
     >

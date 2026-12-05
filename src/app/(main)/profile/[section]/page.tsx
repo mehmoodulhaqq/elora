@@ -9,11 +9,7 @@ import ProfileSettings from "@/components/profile-settings";
 
 import { createClient } from "@/lib/supabase/server";
 
-import type {
-  Profile,
-  UserPreferences,
-} from "@/types";
-
+import type { Profile, UserPreferences } from "@/types";
 
 // ==========================================
 // 1. ROUTE CONFIGURATION
@@ -50,7 +46,6 @@ const PROFILE_SECTIONS = {
 
 type ProfileSection = keyof typeof PROFILE_SECTIONS;
 
-
 // ==========================================
 // 2. PAGE
 // ==========================================
@@ -60,12 +55,7 @@ export default async function ProfileSectionPage({
 }: ProfileSectionPageProps) {
   const { section } = await params;
 
-  if (
-    !Object.prototype.hasOwnProperty.call(
-      PROFILE_SECTIONS,
-      section,
-    )
-  ) {
+  if (!Object.prototype.hasOwnProperty.call(PROFILE_SECTIONS, section)) {
     notFound();
   }
 
@@ -87,15 +77,11 @@ export default async function ProfileSectionPage({
     redirect("/welcome");
   }
 
-
   // ----------------------------------------
   // Load profile
   // ----------------------------------------
 
-  const {
-    data: profileData,
-    error: profileError,
-  } = await supabase
+  const { data: profileData, error: profileError } = await supabase
     .from("profiles")
     .select(
       "id, username, display_name, about, avatar_path, banner_path, created_at, updated_at",
@@ -115,39 +101,23 @@ export default async function ProfileSectionPage({
 
   const profile = profileData as Profile;
 
-
   // ----------------------------------------
   // Load user preferences
   // ----------------------------------------
 
-  const {
-    data: preferencesData,
-    error: preferencesError,
-  } = await supabase
+  const { data: preferencesData, error: preferencesError } = await supabase
     .from("user_preferences")
     .select(
-      [
-        "theme_id",
-        "reduced_motion",
-        "animations_enabled",
-        "online_status_visibility",
-        "last_seen_visibility",
-        "read_receipts_enabled",
-        "story_default_audience",
-      ].join(", "),
+      "theme_id, reduced_motion, animations_enabled, online_status_visibility, last_seen_visibility, read_receipts_enabled, story_default_audience",
     )
     .eq("user_id", user.id)
     .maybeSingle();
 
   if (preferencesError) {
-    console.error(
-      "User preferences query failed:",
-      preferencesError,
-    );
+    console.error("User preferences query failed:", preferencesError);
 
     throw new Error("Your preferences could not be loaded.");
   }
-
 
   // ----------------------------------------
   // Apply safe defaults
@@ -165,18 +135,14 @@ export default async function ProfileSectionPage({
   > = {
     theme_id: preferencesData?.theme_id ?? "default",
     reduced_motion: preferencesData?.reduced_motion ?? false,
-    animations_enabled:
-      preferencesData?.animations_enabled ?? true,
+    animations_enabled: preferencesData?.animations_enabled ?? true,
     online_status_visibility:
       preferencesData?.online_status_visibility ?? "everyone",
-    last_seen_visibility:
-      preferencesData?.last_seen_visibility ?? "everyone",
-    read_receipts_enabled:
-      preferencesData?.read_receipts_enabled ?? true,
+    last_seen_visibility: preferencesData?.last_seen_visibility ?? "everyone",
+    read_receipts_enabled: preferencesData?.read_receipts_enabled ?? true,
     story_default_audience:
       preferencesData?.story_default_audience ?? "friends",
   };
-
 
   // ----------------------------------------
   // Create signed media URLs
@@ -218,7 +184,6 @@ export default async function ProfileSectionPage({
     }
   }
 
-
   // ----------------------------------------
   // Render settings
   // ----------------------------------------
@@ -243,25 +208,21 @@ export default async function ProfileSectionPage({
         aria-label="Profile settings sections"
         className="flex flex-wrap gap-2"
       >
-        {Object.entries(PROFILE_SECTIONS).map(
-          ([key, details]) => (
-            <a
-              key={key}
-              href={`/profile/${key}`}
-              aria-current={
-                selectedSection === key ? "page" : undefined
-              }
-              className={[
-                "rounded-xl border px-3 py-2 text-xs font-medium transition",
-                selectedSection === key
-                  ? "border-primary bg-secondary text-secondary-foreground"
-                  : "border-border bg-surface text-muted-foreground hover:bg-surface-muted",
-              ].join(" ")}
-            >
-              {details.title}
-            </a>
-          ),
-        )}
+        {Object.entries(PROFILE_SECTIONS).map(([key, details]) => (
+          <a
+            key={key}
+            href={`/profile/${key}`}
+            aria-current={selectedSection === key ? "page" : undefined}
+            className={[
+              "rounded-xl border px-3 py-2 text-xs font-medium transition",
+              selectedSection === key
+                ? "border-primary bg-secondary text-secondary-foreground"
+                : "border-border bg-surface text-muted-foreground hover:bg-surface-muted",
+            ].join(" ")}
+          >
+            {details.title}
+          </a>
+        ))}
       </nav>
 
       <ProfileSettings

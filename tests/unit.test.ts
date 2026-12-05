@@ -1,16 +1,9 @@
-
 /* ==========================================
    ELORA — UNIT TESTS
    File #65
    ========================================== */
 
-import {
-  afterEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   assertValidUuid,
@@ -52,14 +45,12 @@ import {
   isRateLimitError,
 } from "@/lib/validation-errors";
 
-
 // ==========================================
 // 1. SECURITY — UUID VALIDATION
 // ==========================================
 
 describe("UUID validation", () => {
-  const validUuid =
-    "550e8400-e29b-41d4-a716-446655440000";
+  const validUuid = "550e8400-e29b-41d4-a716-446655440000";
 
   it("accepts a valid UUID", () => {
     expect(isValidUuid(validUuid)).toBe(true);
@@ -74,18 +65,15 @@ describe("UUID validation", () => {
   });
 
   it("throws when an invalid UUID is asserted", () => {
-    expect(() => assertValidUuid("invalid")).toThrow(
-      "ID is invalid.",
-    );
+    expect(() => assertValidUuid("invalid")).toThrow("ID is invalid.");
   });
 
   it("uses a custom field name in assertion errors", () => {
-    expect(() =>
-      assertValidUuid("invalid", "Conversation ID"),
-    ).toThrow("Conversation ID is invalid.");
+    expect(() => assertValidUuid("invalid", "Conversation ID")).toThrow(
+      "Conversation ID is invalid.",
+    );
   });
 });
-
 
 // ==========================================
 // 2. SECURITY — USERNAME VALIDATION
@@ -93,9 +81,7 @@ describe("UUID validation", () => {
 
 describe("Username validation", () => {
   it("normalizes usernames", () => {
-    expect(normalizeUsername("  @@Mehmood_01  ")).toBe(
-      "mehmood_01",
-    );
+    expect(normalizeUsername("  @@Mehmood_01  ")).toBe("mehmood_01");
   });
 
   it("accepts valid usernames", () => {
@@ -115,28 +101,21 @@ describe("Username validation", () => {
   });
 });
 
-
 // ==========================================
 // 3. SECURITY — TEXT NORMALIZATION
 // ==========================================
 
 describe("Plain text normalization", () => {
   it("trims surrounding whitespace", () => {
-    expect(normalizePlainText("  Hello Elora  ")).toBe(
-      "Hello Elora",
-    );
+    expect(normalizePlainText("  Hello Elora  ")).toBe("Hello Elora");
   });
 
   it("removes prohibited control characters", () => {
-    expect(normalizePlainText("Hello\u0000World")).toBe(
-      "HelloWorld",
-    );
+    expect(normalizePlainText("Hello\u0000World")).toBe("HelloWorld");
   });
 
   it("respects the maximum length", () => {
-    expect(normalizePlainText("Hello World", 5)).toBe(
-      "Hello",
-    );
+    expect(normalizePlainText("Hello World", 5)).toBe("Hello");
   });
 
   it("handles a zero-length limit", () => {
@@ -144,18 +123,13 @@ describe("Plain text normalization", () => {
   });
 });
 
-
 // ==========================================
 // 4. SECURITY — FILE VALIDATION
 // ==========================================
 
 describe("File validation", () => {
   const policy = {
-    allowedMimeTypes: [
-      "image/jpeg",
-      "image/png",
-      "application/pdf",
-    ],
+    allowedMimeTypes: ["image/jpeg", "image/png", "application/pdf"],
     maxBytes: 5 * 1024 * 1024,
   };
 
@@ -187,9 +161,7 @@ describe("File validation", () => {
     );
 
     expect(result.valid).toBe(false);
-    expect(result.error).toBe(
-      "The selected file is empty or invalid.",
-    );
+    expect(result.error).toBe("The selected file is empty or invalid.");
   });
 
   it("rejects an oversized file", () => {
@@ -235,47 +207,31 @@ describe("File validation", () => {
     );
 
     expect(result.valid).toBe(false);
-    expect(result.error).toBe(
-      "The upload size limit is not configured.",
-    );
+    expect(result.error).toBe("The upload size limit is not configured.");
   });
 
   it("checks MIME types without case sensitivity", () => {
-    expect(
-      isAllowedMimeType(" IMAGE/PNG ", ["image/png"]),
-    ).toBe(true);
+    expect(isAllowedMimeType(" IMAGE/PNG ", ["image/png"])).toBe(true);
   });
 
   it("maps MIME types to file extensions", () => {
-    expect(
-      getFileExtensionFromMimeType("image/jpeg"),
-    ).toBe("jpg");
+    expect(getFileExtensionFromMimeType("image/jpeg")).toBe("jpg");
 
-    expect(
-      getFileExtensionFromMimeType("unknown/type"),
-    ).toBeNull();
+    expect(getFileExtensionFromMimeType("unknown/type")).toBeNull();
   });
 
   it("creates a safe user storage path", () => {
-    const path = createUserStoragePath(
-      "550e8400-e29b-41d4-a716-446655440000",
-      {
-        name: "avatar.png",
-        size: 1024,
-        type: "image/png",
-      },
-    );
+    const path = createUserStoragePath("550e8400-e29b-41d4-a716-446655440000", {
+      name: "avatar.png",
+      size: 1024,
+      type: "image/png",
+    });
 
-    expect(
-      isSafeStoragePath(path),
-    ).toBe(true);
+    expect(isSafeStoragePath(path)).toBe(true);
 
-    expect(path).toMatch(
-      /^550e8400-e29b-41d4-a716-446655440000\/.+\.png$/,
-    );
+    expect(path).toMatch(/^550e8400-e29b-41d4-a716-446655440000\/.+\.png$/);
   });
 });
-
 
 // ==========================================
 // 5. SECURITY — FILE NAME NORMALIZATION
@@ -283,24 +239,17 @@ describe("File validation", () => {
 
 describe("Filename normalization", () => {
   it("removes directory traversal from filenames", () => {
-    expect(
-      normalizeFileName("../../avatar.png"),
-    ).toBe("avatar.png");
+    expect(normalizeFileName("../../avatar.png")).toBe("avatar.png");
   });
 
   it("replaces unsupported characters", () => {
-    expect(
-      normalizeFileName("my avatar!.png"),
-    ).toBe("my_avatar_.png");
+    expect(normalizeFileName("my avatar!.png")).toBe("my_avatar_.png");
   });
 
   it("limits filename length", () => {
-    expect(
-      normalizeFileName(`${"a".repeat(150)}.png`),
-    ).toHaveLength(120);
+    expect(normalizeFileName(`${"a".repeat(150)}.png`)).toHaveLength(120);
   });
 });
-
 
 // ==========================================
 // 6. SECURITY — STORAGE PATHS
@@ -308,32 +257,21 @@ describe("Filename normalization", () => {
 
 describe("Storage path validation", () => {
   it("accepts a safe storage path", () => {
-    expect(
-      isSafeStoragePath(
-        "user-id/avatar_01.png",
-      ),
-    ).toBe(true);
+    expect(isSafeStoragePath("user-id/avatar_01.png")).toBe(true);
   });
 
   it("rejects parent directory traversal", () => {
-    expect(
-      isSafeStoragePath("../private/file.png"),
-    ).toBe(false);
+    expect(isSafeStoragePath("../private/file.png")).toBe(false);
   });
 
   it("rejects absolute paths", () => {
-    expect(
-      isSafeStoragePath("/private/file.png"),
-    ).toBe(false);
+    expect(isSafeStoragePath("/private/file.png")).toBe(false);
   });
 
   it("rejects Windows-style paths", () => {
-    expect(
-      isSafeStoragePath("user\\avatar.png"),
-    ).toBe(false);
+    expect(isSafeStoragePath("user\\avatar.png")).toBe(false);
   });
 });
-
 
 // ==========================================
 // 7. SECURITY — REDIRECT VALIDATION
@@ -341,48 +279,33 @@ describe("Storage path validation", () => {
 
 describe("Redirect validation", () => {
   it("accepts internal paths", () => {
-    expect(
-      isSafeRedirectPath("/chats"),
-    ).toBe(true);
+    expect(isSafeRedirectPath("/chats")).toBe(true);
   });
 
   it("accepts internal paths with query parameters", () => {
-    expect(
-      isSafeRedirectPath("/chats?filter=unread"),
-    ).toBe(true);
+    expect(isSafeRedirectPath("/chats?filter=unread")).toBe(true);
   });
 
   it("rejects external URLs", () => {
-    expect(
-      isSafeRedirectPath("https://example.com"),
-    ).toBe(false);
+    expect(isSafeRedirectPath("https://example.com")).toBe(false);
   });
 
   it("rejects protocol-relative URLs", () => {
-    expect(
-      isSafeRedirectPath("//example.com"),
-    ).toBe(false);
+    expect(isSafeRedirectPath("//example.com")).toBe(false);
   });
 
   it("rejects backslash paths", () => {
-    expect(
-      isSafeRedirectPath("/\\example.com"),
-    ).toBe(false);
+    expect(isSafeRedirectPath("/\\example.com")).toBe(false);
   });
 
   it("uses the fallback for unsafe redirects", () => {
-    expect(
-      getSafeRedirectPath("//example.com"),
-    ).toBe("/chats");
+    expect(getSafeRedirectPath("//example.com")).toBe("/chats");
   });
 
   it("preserves valid internal redirects", () => {
-    expect(
-      getSafeRedirectPath("/profile/settings"),
-    ).toBe("/profile/settings");
+    expect(getSafeRedirectPath("/profile/settings")).toBe("/profile/settings");
   });
 });
-
 
 // ==========================================
 // 8. APPEARANCE — THEMES
@@ -402,24 +325,17 @@ describe("Appearance themes", () => {
   });
 
   it("returns the theme definition", () => {
-    expect(
-      getThemeDefinition("midnight")?.mode,
-    ).toBe("dark");
+    expect(getThemeDefinition("midnight")?.mode).toBe("dark");
   });
 
   it("uses the fallback for an unknown theme", () => {
-    expect(
-      getThemeOrFallback("unknown-theme"),
-    ).toBe("default");
+    expect(getThemeOrFallback("unknown-theme")).toBe("default");
   });
 
   it("uses the fallback for a missing theme", () => {
-    expect(
-      getThemeOrFallback(null),
-    ).toBe("default");
+    expect(getThemeOrFallback(null)).toBe("default");
   });
 });
-
 
 // ==========================================
 // 9. VALIDATION — SAFE ERROR MESSAGES
@@ -468,9 +384,7 @@ describe("Safe error messages", () => {
 
   it("does not expose internal error messages", () => {
     expect(
-      getSafeErrorMessage(
-        new Error("Internal database connection details"),
-      ),
+      getSafeErrorMessage(new Error("Internal database connection details")),
     ).toBe("Something went wrong. Please try again.");
   });
 
@@ -510,73 +424,51 @@ describe("Safe error messages", () => {
   });
 });
 
-
 // ==========================================
 // 10. PERFORMANCE — METRIC RATINGS
 // ==========================================
 
 describe("Performance metric ratings", () => {
   it("rates a fast LCP as good", () => {
-    expect(
-      getMetricRating("LCP", 1800),
-    ).toBe("good");
+    expect(getMetricRating("LCP", 1800)).toBe("good");
   });
 
   it("rates a slow LCP as poor", () => {
-    expect(
-      getMetricRating("LCP", 4500),
-    ).toBe("poor");
+    expect(getMetricRating("LCP", 4500)).toBe("poor");
   });
 
   it("rates a good CLS as good", () => {
-    expect(
-      getMetricRating("CLS", 0.05),
-    ).toBe("good");
+    expect(getMetricRating("CLS", 0.05)).toBe("good");
   });
 
   it("rates a high CLS as poor", () => {
-    expect(
-      getMetricRating("CLS", 0.3),
-    ).toBe("poor");
+    expect(getMetricRating("CLS", 0.3)).toBe("poor");
   });
 
   it("rates a responsive interaction as good", () => {
-    expect(
-      getMetricRating("INP", 150),
-    ).toBe("good");
+    expect(getMetricRating("INP", 150)).toBe("good");
   });
 
   it("rates a slow interaction as poor", () => {
-    expect(
-      getMetricRating("INP", 600),
-    ).toBe("poor");
+    expect(getMetricRating("INP", 600)).toBe("poor");
   });
 
   it("rejects invalid metric values", () => {
-    expect(
-      getMetricRating("LCP", Number.NaN),
-    ).toBe("poor");
+    expect(getMetricRating("LCP", Number.NaN)).toBe("poor");
   });
 
   it("formats millisecond values", () => {
-    expect(
-      formatPerformanceValue(123.6),
-    ).toBe("124 ms");
+    expect(formatPerformanceValue(123.6)).toBe("124 ms");
   });
 
   it("formats CLS values", () => {
-    expect(
-      formatPerformanceValue(0.125, "score"),
-    ).toBe("0.125");
+    expect(formatPerformanceValue(0.125, "score")).toBe("0.125");
   });
 
   it("handles unavailable values", () => {
-    expect(
-      formatPerformanceValue(Number.NaN),
-    ).toBe("Unavailable");
+    expect(formatPerformanceValue(Number.NaN)).toBe("Unavailable");
   });
 });
-
 
 // ==========================================
 // 11. PERFORMANCE — DEBOUNCE
@@ -621,22 +513,16 @@ describe("Debounce", () => {
     vi.useFakeTimers();
 
     const callback = vi.fn();
-    const debounced = debounce(
-      callback,
-      200,
-    );
+    const debounced = debounce(callback, 200);
 
     debounced("first");
     debounced("latest");
 
     vi.advanceTimersByTime(200);
 
-    expect(callback).toHaveBeenCalledWith(
-      "latest",
-    );
+    expect(callback).toHaveBeenCalledWith("latest");
   });
 });
-
 
 // ==========================================
 // 12. PERFORMANCE — THROTTLE

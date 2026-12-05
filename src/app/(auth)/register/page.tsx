@@ -1,4 +1,3 @@
-
 "use client";
 
 /* ==========================================
@@ -11,14 +10,9 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import {
-  AlertCircle,
-  ArrowRight,
-  LoaderCircle,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, LoaderCircle } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
-
 
 /* ==========================================
    1. REGISTRATION PAGE
@@ -32,48 +26,34 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState<
-    "email" | "google" | null
-  >(null);
-
+  const [loading, setLoading] = useState<"email" | "google" | null>(null);
 
   /* ========================================
      2. APPLICATION URL
      ======================================== */
 
   function getAppUrl() {
-    return (
-      process.env.NEXT_PUBLIC_APP_URL ||
-      window.location.origin
-    );
+    return process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
   }
-
 
   /* ========================================
      3. EMAIL REGISTRATION
      ======================================== */
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError(null);
 
     const cleanEmail = email.trim().toLowerCase();
 
-    if (
-      !cleanEmail ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
-    ) {
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setError("Please enter a valid email address.");
       return;
     }
 
     if (password.length < 8) {
-      setError(
-        "Your password must contain at least 8 characters.",
-      );
+      setError("Your password must contain at least 8 characters.");
       return;
     }
 
@@ -88,16 +68,14 @@ export default function RegisterPage() {
       const supabase = createClient();
       const appUrl = getAppUrl();
 
-      const { data, error: signUpError } =
-        await supabase.auth.signUp({
-          email: cleanEmail,
-          password,
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
 
-          options: {
-            emailRedirectTo:
-              `${appUrl}/auth/callback?next=/onboarding`,
-          },
-        });
+        options: {
+          emailRedirectTo: `${appUrl}/auth/callback?next=/onboarding`,
+        },
+      });
 
       if (signUpError) {
         throw signUpError;
@@ -116,9 +94,7 @@ export default function RegisterPage() {
         return;
       }
 
-      router.push(
-        `/verify?email=${encodeURIComponent(cleanEmail)}`,
-      );
+      router.push(`/verify?email=${encodeURIComponent(cleanEmail)}`);
     } catch {
       setError(
         "We couldn't create your account. Please check your details and try again.",
@@ -127,7 +103,6 @@ export default function RegisterPage() {
       setLoading(null);
     }
   }
-
 
   /* ========================================
      4. GOOGLE REGISTRATION
@@ -141,28 +116,23 @@ export default function RegisterPage() {
       const supabase = createClient();
       const appUrl = getAppUrl();
 
-      const { error: googleError } =
-        await supabase.auth.signInWithOAuth({
-          provider: "google",
+      const { error: googleError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
 
-          options: {
-            redirectTo:
-              `${appUrl}/auth/callback?next=/onboarding`,
-          },
-        });
+        options: {
+          redirectTo: `${appUrl}/auth/callback?next=/onboarding`,
+        },
+      });
 
       if (googleError) {
         throw googleError;
       }
     } catch {
-      setError(
-        "We couldn't connect to Google. Please try again.",
-      );
+      setError("We couldn't connect to Google. Please try again.");
 
       setLoading(null);
     }
   }
-
 
   /* ========================================
      5. RENDER REGISTRATION PAGE
@@ -170,7 +140,6 @@ export default function RegisterPage() {
 
   return (
     <div className="space-y-7">
-
       {/* Heading */}
 
       <div className="space-y-2 text-center">
@@ -183,7 +152,6 @@ export default function RegisterPage() {
         </p>
       </div>
 
-
       {/* Error message */}
 
       {error && (
@@ -191,15 +159,11 @@ export default function RegisterPage() {
           role="alert"
           className="flex items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
         >
-          <AlertCircle
-            size={18}
-            className="mt-0.5 shrink-0"
-          />
+          <AlertCircle size={18} className="mt-0.5 shrink-0" />
 
           <p>{error}</p>
         </div>
       )}
-
 
       {/* Google sign-in */}
 
@@ -210,17 +174,9 @@ export default function RegisterPage() {
         className="flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-surface px-5 py-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading === "google" ? (
-          <LoaderCircle
-            size={19}
-            className="animate-spin"
-          />
+          <LoaderCircle size={19} className="animate-spin" />
         ) : (
-          <svg
-            viewBox="0 0 48 48"
-            width="19"
-            height="19"
-            aria-hidden="true"
-          >
+          <svg viewBox="0 0 48 48" width="19" height="19" aria-hidden="true">
             <path
               fill="#EA4335"
               d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
@@ -243,10 +199,8 @@ export default function RegisterPage() {
             />
           </svg>
         )}
-
         Continue with Google
       </button>
-
 
       {/* Divider */}
 
@@ -260,21 +214,13 @@ export default function RegisterPage() {
         <div className="flex-1 border-t border-border" />
       </div>
 
-
       {/* Email registration form */}
 
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-4"
-      >
-
+      <form onSubmit={handleSubmit} className="space-y-4">
         {/* Email */}
 
         <div className="space-y-2">
-          <label
-            htmlFor="email"
-            className="text-sm font-medium"
-          >
+          <label htmlFor="email" className="text-sm font-medium">
             Email address
           </label>
 
@@ -285,23 +231,17 @@ export default function RegisterPage() {
             autoComplete="email"
             required
             value={email}
-            onChange={(event) =>
-              setEmail(event.target.value)
-            }
+            onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
             disabled={loading !== null}
             className="w-full rounded-xl border border-input bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
           />
         </div>
 
-
         {/* Password */}
 
         <div className="space-y-2">
-          <label
-            htmlFor="password"
-            className="text-sm font-medium"
-          >
+          <label htmlFor="password" className="text-sm font-medium">
             Password
           </label>
 
@@ -313,23 +253,17 @@ export default function RegisterPage() {
             required
             minLength={8}
             value={password}
-            onChange={(event) =>
-              setPassword(event.target.value)
-            }
+            onChange={(event) => setPassword(event.target.value)}
             placeholder="At least 8 characters"
             disabled={loading !== null}
             className="w-full rounded-xl border border-input bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
           />
         </div>
 
-
         {/* Confirm password */}
 
         <div className="space-y-2">
-          <label
-            htmlFor="confirmPassword"
-            className="text-sm font-medium"
-          >
+          <label htmlFor="confirmPassword" className="text-sm font-medium">
             Confirm password
           </label>
 
@@ -341,15 +275,12 @@ export default function RegisterPage() {
             required
             minLength={8}
             value={confirmPassword}
-            onChange={(event) =>
-              setConfirmPassword(event.target.value)
-            }
+            onChange={(event) => setConfirmPassword(event.target.value)}
             placeholder="Enter your password again"
             disabled={loading !== null}
             className="w-full rounded-xl border border-input bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
           />
         </div>
-
 
         {/* Submit */}
 
@@ -360,11 +291,7 @@ export default function RegisterPage() {
         >
           {loading === "email" ? (
             <>
-              <LoaderCircle
-                size={18}
-                className="animate-spin"
-              />
-
+              <LoaderCircle size={18} className="animate-spin" />
               Creating account...
             </>
           ) : (
@@ -374,15 +301,12 @@ export default function RegisterPage() {
             </>
           )}
         </button>
-
       </form>
-
 
       {/* Login link */}
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
-
         <Link
           href="/login"
           className="font-semibold text-primary hover:underline"
@@ -390,7 +314,6 @@ export default function RegisterPage() {
           Log in
         </Link>
       </p>
-
     </div>
   );
 }

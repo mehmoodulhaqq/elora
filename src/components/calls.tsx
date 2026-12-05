@@ -1,4 +1,3 @@
-
 "use client";
 
 /* ==========================================
@@ -6,16 +5,9 @@
    File #63
    ========================================== */
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import {
-  useRouter,
-} from "next/navigation";
+import { useRouter } from "next/navigation";
 
 import {
   AlertCircle,
@@ -34,10 +26,7 @@ import {
   VideoOff,
 } from "lucide-react";
 
-import type {
-  CallStatus,
-  CallType,
-} from "@/types";
+import type { CallStatus, CallType } from "@/types";
 
 import { createClient } from "@/lib/supabase/client";
 
@@ -54,10 +43,7 @@ import {
   stopMediaStream,
 } from "@/lib/webrtc";
 
-import type {
-  RealtimeChannel,
-} from "@supabase/supabase-js";
-
+import type { RealtimeChannel } from "@supabase/supabase-js";
 
 // ==========================================
 // 1. PUBLIC TYPES
@@ -101,17 +87,11 @@ interface CallsProps {
   loadError?: string;
 }
 
-
 // ==========================================
 // 2. SIGNALING TYPES
 // ==========================================
 
-type CallSignalKind =
-  | "ready"
-  | "offer"
-  | "answer"
-  | "ice"
-  | "ended";
+type CallSignalKind = "ready" | "offer" | "answer" | "ice" | "ended";
 
 interface CallSignal {
   from: string;
@@ -119,29 +99,24 @@ interface CallSignal {
   data?: unknown;
 }
 
-interface OfferData {
-  type: RTCSdpType;
-  sdp?: string;
-}
-
 interface IceData {
   candidate: RTCIceCandidateInit;
 }
-
 
 // ==========================================
 // 3. HELPERS
 // ==========================================
 
 function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "E";
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "E"
+  );
 }
-
 
 function formatCallDate(value: string): string {
   const date = new Date(value);
@@ -158,10 +133,7 @@ function formatCallDate(value: string): string {
   }).format(date);
 }
 
-
-function getCallStatusLabel(
-  status: CallStatus,
-): string {
+function getCallStatusLabel(status: CallStatus): string {
   const labels: Record<CallStatus, string> = {
     initiated: "Starting",
     ringing: "Incoming or outgoing",
@@ -175,10 +147,7 @@ function getCallStatusLabel(
   return labels[status];
 }
 
-
-function isTerminalCallStatus(
-  status: CallStatus,
-): boolean {
+function isTerminalCallStatus(status: CallStatus): boolean {
   return (
     status === "ended" ||
     status === "missed" ||
@@ -186,7 +155,6 @@ function isTerminalCallStatus(
     status === "failed"
   );
 }
-
 
 // ==========================================
 // 4. MAIN COMPONENT
@@ -201,18 +169,13 @@ export default function Calls({
 }: CallsProps) {
   const router = useRouter();
 
-  const [startingCall, setStartingCall] =
-    useState(false);
+  const [startingCall, setStartingCall] = useState(false);
 
-  const [startError, setStartError] =
-    useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
 
-  const [selectedContact, setSelectedContact] =
-    useState<string | null>(null);
+  const [selectedContact, setSelectedContact] = useState<string | null>(null);
 
-  const [callType, setCallType] =
-    useState<CallType>("video");
-
+  const [callType, setCallType] = useState<CallType>("video");
 
   // ========================================
   // 5. REFRESH INCOMING CALLS
@@ -226,9 +189,7 @@ export default function Calls({
     const supabase = createClient();
 
     const channel = supabase
-      .channel(
-        `elora:user:${currentUserId}:call-invitations`,
-      )
+      .channel(`elora:user:${currentUserId}:call-invitations`)
       .on(
         "postgres_changes",
         {
@@ -248,15 +209,11 @@ export default function Calls({
     };
   }, [activeCall, currentUserId, router]);
 
-
   // ========================================
   // 6. START A CALL
   // ========================================
 
-  async function startCall(
-    contact: CallContact,
-    type: CallType,
-  ) {
+  async function startCall(contact: CallContact, type: CallType) {
     if (startingCall) {
       return;
     }
@@ -271,39 +228,25 @@ export default function Calls({
       // Confirm both users still belong to this
       // direct conversation before creating a call.
 
-      const {
-        data: members,
-        error: membersError,
-      } = await supabase
+      const { data: members, error: membersError } = await supabase
         .from("conversation_members")
         .select("user_id")
-        .eq(
-          "conversation_id",
-          contact.conversationId,
-        )
-        .in("user_id", [
-          currentUserId,
-          contact.userId,
-        ]);
+        .eq("conversation_id", contact.conversationId)
+        .in("user_id", [currentUserId, contact.userId]);
 
       if (
         membersError ||
         !members ||
-        new Set(members.map((member) => member.user_id))
-          .size !== 2
+        new Set(members.map((member) => member.user_id)).size !== 2
       ) {
         throw new Error(
           "This conversation is no longer available for calling.",
         );
       }
 
-
       // Create the call record.
 
-      const {
-        data: call,
-        error: callError,
-      } = await supabase
+      const { data: call, error: callError } = await supabase
         .from("calls")
         .insert({
           conversation_id: contact.conversationId,
@@ -315,18 +258,13 @@ export default function Calls({
         .single();
 
       if (callError || !call) {
-        throw new Error(
-          "The call could not be started. Please try again.",
-        );
+        throw new Error("The call could not be started. Please try again.");
       }
-
 
       // Register both participants.
       // The recipient joins when they open the call.
 
-      const {
-        error: participantError,
-      } = await supabase
+      const { error: participantError } = await supabase
         .from("call_participants")
         .insert([
           {
@@ -342,10 +280,7 @@ export default function Calls({
         ]);
 
       if (participantError) {
-        console.error(
-          "Call participant creation failed:",
-          participantError,
-        );
+        console.error("Call participant creation failed:", participantError);
 
         await supabase
           .from("calls")
@@ -356,9 +291,7 @@ export default function Calls({
           .eq("id", call.id)
           .eq("initiated_by", currentUserId);
 
-        throw new Error(
-          "The call invitation could not be delivered.",
-        );
+        throw new Error("The call invitation could not be delivered.");
       }
 
       router.push(`/calls/${call.id}`);
@@ -374,20 +307,13 @@ export default function Calls({
     }
   }
 
-
   // ========================================
   // 7. CALL ROOM
   // ========================================
 
   if (activeCall) {
-    return (
-      <CallRoom
-        currentUserId={currentUserId}
-        call={activeCall}
-      />
-    );
+    return <CallRoom currentUserId={currentUserId} call={activeCall} />;
   }
-
 
   // ========================================
   // 8. CALLS LIST UI
@@ -395,19 +321,15 @@ export default function Calls({
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
-
       {/* Page heading */}
 
       <div>
-        <h1 className="text-2xl font-bold text-foreground">
-          Calls
-        </h1>
+        <h1 className="text-2xl font-bold text-foreground">Calls</h1>
 
         <p className="mt-1 text-sm text-muted-foreground">
           Stay connected with audio and video calls.
         </p>
       </div>
-
 
       {/* Errors */}
 
@@ -416,36 +338,28 @@ export default function Calls({
           role="alert"
           className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive"
         >
-          <AlertCircle
-            size={18}
-            className="mt-0.5 shrink-0"
-          />
+          <AlertCircle size={18} className="mt-0.5 shrink-0" />
 
           <p>{startError ?? loadError}</p>
         </div>
       )}
 
-
       {/* New call */}
 
       <section className="app-surface space-y-4 p-5">
-
         <div className="flex items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <PhoneOutgoing size={20} />
           </div>
 
           <div>
-            <h2 className="font-semibold text-foreground">
-              Start a call
-            </h2>
+            <h2 className="font-semibold text-foreground">Start a call</h2>
 
             <p className="text-xs text-muted-foreground">
               Choose someone from your direct conversations.
             </p>
           </div>
         </div>
-
 
         {/* Call type */}
 
@@ -481,15 +395,11 @@ export default function Calls({
           </button>
         </div>
 
-
         {/* Contact list */}
 
         {contacts.length === 0 ? (
           <div className="rounded-xl bg-surface-muted p-5 text-center">
-            <UserRound
-              size={24}
-              className="mx-auto text-muted-foreground"
-            />
+            <UserRound size={24} className="mx-auto text-muted-foreground" />
 
             <p className="mt-2 text-sm font-medium text-foreground">
               No direct conversations yet
@@ -524,19 +434,13 @@ export default function Calls({
 
                 <button
                   type="button"
-                  onClick={() =>
-                    void startCall(contact, callType)
-                  }
+                  onClick={() => void startCall(contact, callType)}
                   disabled={startingCall}
                   aria-label={`Start ${callType} call with ${contact.displayName}`}
                   className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {startingCall &&
-                  selectedContact === contact.userId ? (
-                    <LoaderCircle
-                      size={18}
-                      className="animate-spin"
-                    />
+                  {startingCall && selectedContact === contact.userId ? (
+                    <LoaderCircle size={18} className="animate-spin" />
                   ) : callType === "video" ? (
                     <Video size={18} />
                   ) : (
@@ -547,19 +451,14 @@ export default function Calls({
             ))}
           </div>
         )}
-
       </section>
-
 
       {/* Call history */}
 
       <section className="app-surface overflow-hidden">
-
         <div className="flex items-center justify-between border-b border-border p-5">
           <div>
-            <h2 className="font-semibold text-foreground">
-              Recent calls
-            </h2>
+            <h2 className="font-semibold text-foreground">Recent calls</h2>
 
             <p className="mt-1 text-xs text-muted-foreground">
               Your recent audio and video calls.
@@ -577,13 +476,9 @@ export default function Calls({
           </button>
         </div>
 
-
         {history.length === 0 ? (
           <div className="p-10 text-center">
-            <Clock3
-              size={28}
-              className="mx-auto text-muted-foreground"
-            />
+            <Clock3 size={28} className="mx-auto text-muted-foreground" />
 
             <p className="mt-3 text-sm font-medium text-foreground">
               No calls yet
@@ -596,12 +491,9 @@ export default function Calls({
         ) : (
           <div className="divide-y divide-border">
             {history.map((call) => {
-              const outgoing =
-                call.initiatorId === currentUserId;
+              const outgoing = call.initiatorId === currentUserId;
 
-              const incoming =
-                !outgoing &&
-                call.status === "ringing";
+              const incoming = !outgoing && call.status === "ringing";
 
               const canJoin =
                 call.status === "ringing" ||
@@ -609,10 +501,7 @@ export default function Calls({
                 call.status === "active";
 
               return (
-                <div
-                  key={call.id}
-                  className="flex items-center gap-3 p-4"
-                >
+                <div key={call.id} className="flex items-center gap-3 p-4">
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
                     {getInitials(call.peerName)}
                   </div>
@@ -624,19 +513,14 @@ export default function Calls({
 
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       {incoming ? (
-                        <PhoneIncoming
-                          size={13}
-                          className="text-primary"
-                        />
+                        <PhoneIncoming size={13} className="text-primary" />
                       ) : outgoing ? (
                         <PhoneOutgoing size={13} />
                       ) : (
                         <PhoneIncoming size={13} />
                       )}
 
-                      <span>
-                        {getCallStatusLabel(call.status)}
-                      </span>
+                      <span>{getCallStatusLabel(call.status)}</span>
 
                       <span>·</span>
 
@@ -646,18 +530,14 @@ export default function Calls({
                         <Phone size={13} />
                       )}
 
-                      <span>
-                        {formatCallDate(call.createdAt)}
-                      </span>
+                      <span>{formatCallDate(call.createdAt)}</span>
                     </div>
                   </div>
 
                   {canJoin && (
                     <button
                       type="button"
-                      onClick={() =>
-                        router.push(`/calls/${call.id}`)
-                      }
+                      onClick={() => router.push(`/calls/${call.id}`)}
                       className="rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                     >
                       {incoming ? "Join" : "Open"}
@@ -668,13 +548,10 @@ export default function Calls({
             })}
           </div>
         )}
-
       </section>
-
     </div>
   );
 }
-
 
 // ==========================================
 // 9. CALL ROOM COMPONENT
@@ -685,35 +562,24 @@ interface CallRoomProps {
   call: ActiveCall;
 }
 
-function CallRoom({
-  currentUserId,
-  call,
-}: CallRoomProps) {
+function CallRoom({ currentUserId, call }: CallRoomProps) {
   const router = useRouter();
 
-  const localVideoRef =
-    useRef<HTMLVideoElement | null>(null);
+  const localVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  const remoteVideoRef =
-    useRef<HTMLVideoElement | null>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  const peerConnectionRef =
-    useRef<RTCPeerConnection | null>(null);
+  const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
 
-  const channelRef =
-    useRef<RealtimeChannel | null>(null);
+  const channelRef = useRef<RealtimeChannel | null>(null);
 
-  const localStreamRef =
-    useRef<MediaStream | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
 
-  const remoteStreamRef =
-    useRef<MediaStream | null>(null);
+  const remoteStreamRef = useRef<MediaStream | null>(null);
 
-  const pendingIceRef =
-    useRef<RTCIceCandidateInit[]>([]);
+  const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
 
-  const pendingSignalsRef =
-    useRef<CallSignal[]>([]);
+  const pendingSignalsRef = useRef<CallSignal[]>([]);
 
   const channelReadyRef = useRef(false);
 
@@ -721,47 +587,33 @@ function CallRoom({
 
   const mountedRef = useRef(false);
 
-  const [localStream, setLocalStream] =
-    useState<MediaStream | null>(null);
+  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
 
-  const [remoteStream, setRemoteStream] =
-    useState<MediaStream | null>(null);
+  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
 
-  const [isMuted, setIsMuted] =
-    useState(false);
+  const [isMuted, setIsMuted] = useState(false);
 
-  const [isCameraOff, setIsCameraOff] =
-    useState(false);
+  const [isCameraOff, setIsCameraOff] = useState(false);
 
-  const [isConnecting, setIsConnecting] =
-    useState(true);
+  const [isConnecting, setIsConnecting] = useState(true);
 
   const [connectionState, setConnectionState] =
     useState<RTCPeerConnectionState>("new");
 
-  const [roomError, setRoomError] =
-    useState<string | null>(null);
+  const [roomError, setRoomError] = useState<string | null>(null);
 
-  const [isEnding, setIsEnding] =
-    useState(false);
+  const [isEnding, setIsEnding] = useState(false);
 
-  const [callEnded, setCallEnded] =
-    useState(isTerminalCallStatus(call.status));
+  const [callEnded, setCallEnded] = useState(isTerminalCallStatus(call.status));
 
-
-  const isInitiator =
-    call.initiatorId === currentUserId;
-
+  const isInitiator = call.initiatorId === currentUserId;
 
   // ========================================
   // 10. SEND SIGNALING MESSAGE
   // ========================================
 
   const sendSignal = useCallback(
-    async (
-      kind: CallSignalKind,
-      data?: unknown,
-    ) => {
+    async (kind: CallSignalKind, data?: unknown) => {
       const signal: CallSignal = {
         from: currentUserId,
         kind,
@@ -782,38 +634,25 @@ function CallRoom({
       });
 
       if (result !== "ok") {
-        console.error(
-          "Call signaling message failed:",
-          result,
-        );
+        console.error("Call signaling message failed:", result);
       }
     },
     [currentUserId],
   );
 
-
   // ========================================
   // 11. APPLY QUEUED ICE CANDIDATES
   // ========================================
 
-  const applyPendingIce = useCallback(
-    async (connection: RTCPeerConnection) => {
-      const candidates = [
-        ...pendingIceRef.current,
-      ];
+  const applyPendingIce = useCallback(async (connection: RTCPeerConnection) => {
+    const candidates = [...pendingIceRef.current];
 
-      pendingIceRef.current = [];
+    pendingIceRef.current = [];
 
-      for (const candidate of candidates) {
-        await addRemoteIceCandidate(
-          connection,
-          candidate,
-        );
-      }
-    },
-    [],
-  );
-
+    for (const candidate of candidates) {
+      await addRemoteIceCandidate(connection, candidate);
+    }
+  }, []);
 
   // ========================================
   // 12. HANDLE INCOMING SIGNALS
@@ -821,15 +660,11 @@ function CallRoom({
 
   const handleSignal = useCallback(
     async (signal: CallSignal) => {
-      if (
-        signal.from === currentUserId ||
-        !mountedRef.current
-      ) {
+      if (signal.from === currentUserId || !mountedRef.current) {
         return;
       }
 
-      const connection =
-        peerConnectionRef.current;
+      const connection = peerConnectionRef.current;
 
       if (signal.kind === "ended") {
         setCallEnded(true);
@@ -855,43 +690,28 @@ function CallRoom({
         return;
       }
 
-
       // --------------------------------------
       // Remote participant is ready
       // --------------------------------------
 
-      if (
-        signal.kind === "ready" &&
-        isInitiator &&
-        !offerSentRef.current
-      ) {
+      if (signal.kind === "ready" && isInitiator && !offerSentRef.current) {
         offerSentRef.current = true;
 
-        const offer = await createCallOffer(
-          connection,
-        );
+        const offer = await createCallOffer(connection);
 
         await sendSignal("offer", offer);
 
         return;
       }
 
-
       // --------------------------------------
       // Receive offer
       // --------------------------------------
 
-      if (
-        signal.kind === "offer" &&
-        !isInitiator
-      ) {
-        const offer =
-          signal.data as RTCSessionDescriptionInit;
+      if (signal.kind === "offer" && !isInitiator) {
+        const offer = signal.data as RTCSessionDescriptionInit;
 
-        const answer = await createCallAnswer(
-          connection,
-          offer,
-        );
+        const answer = await createCallAnswer(connection, offer);
 
         await applyPendingIce(connection);
 
@@ -900,22 +720,14 @@ function CallRoom({
         return;
       }
 
-
       // --------------------------------------
       // Receive answer
       // --------------------------------------
 
-      if (
-        signal.kind === "answer" &&
-        isInitiator
-      ) {
-        const answer =
-          signal.data as RTCSessionDescriptionInit;
+      if (signal.kind === "answer" && isInitiator) {
+        const answer = signal.data as RTCSessionDescriptionInit;
 
-        await applyCallAnswer(
-          connection,
-          answer,
-        );
+        await applyCallAnswer(connection, answer);
 
         await applyPendingIce(connection);
 
@@ -933,40 +745,26 @@ function CallRoom({
         return;
       }
 
-
       // --------------------------------------
       // Receive ICE candidate
       // --------------------------------------
 
       if (signal.kind === "ice") {
-        const iceData =
-          signal.data as IceData;
+        const iceData = signal.data as IceData;
 
         if (!iceData?.candidate) {
           return;
         }
 
         if (!connection.remoteDescription) {
-          pendingIceRef.current.push(
-            iceData.candidate,
-          );
+          pendingIceRef.current.push(iceData.candidate);
         } else {
-          await addRemoteIceCandidate(
-            connection,
-            iceData.candidate,
-          );
+          await addRemoteIceCandidate(connection, iceData.candidate);
         }
       }
     },
-    [
-      applyPendingIce,
-      call.id,
-      currentUserId,
-      isInitiator,
-      sendSignal,
-    ],
+    [applyPendingIce, call.id, currentUserId, isInitiator, sendSignal],
   );
-
 
   // ========================================
   // 13. INITIALIZE WEBRTC AND SIGNALING
@@ -985,9 +783,7 @@ function CallRoom({
       }
 
       if (!isWebRtcSupported()) {
-        setRoomError(
-          "Your browser does not support WebRTC calling.",
-        );
+        setRoomError("Your browser does not support WebRTC calling.");
         setIsConnecting(false);
         return;
       }
@@ -997,9 +793,7 @@ function CallRoom({
         // Request local camera/microphone
         // ------------------------------------
 
-        const stream = await getLocalMedia(
-          call.callType,
-        );
+        const stream = await getLocalMedia(call.callType);
 
         if (disposed) {
           stopMediaStream(stream);
@@ -1013,7 +807,6 @@ function CallRoom({
           localVideoRef.current.srcObject = stream;
         }
 
-
         // ------------------------------------
         // Create peer connection
         // ------------------------------------
@@ -1026,15 +819,13 @@ function CallRoom({
           },
 
           onTrack(event) {
-            const incomingStream =
-              event.streams[0];
+            const incomingStream = event.streams[0];
 
             if (!incomingStream) {
               return;
             }
 
-            remoteStreamRef.current =
-              incomingStream;
+            remoteStreamRef.current = incomingStream;
 
             setRemoteStream(incomingStream);
           },
@@ -1067,11 +858,7 @@ function CallRoom({
 
         peerConnectionRef.current = connection;
 
-        addLocalTracks(
-          connection,
-          stream,
-        );
-
+        addLocalTracks(connection, stream);
 
         // ------------------------------------
         // Mark the recipient as joined
@@ -1080,9 +867,7 @@ function CallRoom({
         if (!isInitiator) {
           const supabase = createClient();
 
-          const {
-            error: joinError,
-          } = await supabase
+          const { error: joinError } = await supabase
             .from("call_participants")
             .update({
               joined_at: new Date().toISOString(),
@@ -1091,12 +876,9 @@ function CallRoom({
             .eq("user_id", currentUserId);
 
           if (joinError) {
-            throw new Error(
-              "You could not join this call.",
-            );
+            throw new Error("You could not join this call.");
           }
         }
-
 
         // ------------------------------------
         // Connect private Realtime channel
@@ -1104,17 +886,14 @@ function CallRoom({
 
         const supabase = createClient();
 
-        const channel = supabase.channel(
-          `elora-call:${call.id}`,
-          {
-            config: {
-              private: true,
-              broadcast: {
-                self: false,
-              },
+        const channel = supabase.channel(`elora-call:${call.id}`, {
+          config: {
+            private: true,
+            broadcast: {
+              self: false,
             },
           },
-        );
+        });
 
         channelRef.current = channel;
 
@@ -1124,21 +903,13 @@ function CallRoom({
             event: "signal",
           },
           ({ payload }) => {
-            const signal =
-              payload as CallSignal;
+            const signal = payload as CallSignal;
 
-            void handleSignal(signal).catch(
-              (error: unknown) => {
-                console.error(
-                  "Call signal handling failed:",
-                  error,
-                );
+            void handleSignal(signal).catch((error: unknown) => {
+              console.error("Call signal handling failed:", error);
 
-                setRoomError(
-                  "A call connection error occurred.",
-                );
-              },
-            );
+              setRoomError("A call connection error occurred.");
+            });
           },
         );
 
@@ -1150,9 +921,7 @@ function CallRoom({
           if (status === "SUBSCRIBED") {
             channelReadyRef.current = true;
 
-            const queued = [
-              ...pendingSignalsRef.current,
-            ];
+            const queued = [...pendingSignalsRef.current];
 
             pendingSignalsRef.current = [];
 
@@ -1167,20 +936,14 @@ function CallRoom({
             await sendSignal("ready");
           }
 
-          if (
-            status === "CHANNEL_ERROR" ||
-            status === "TIMED_OUT"
-          ) {
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             setRoomError(
               "Secure call signaling could not connect. Check your Realtime configuration.",
             );
           }
         });
       } catch (error) {
-        console.error(
-          "Call initialization failed:",
-          error,
-        );
+        console.error("Call initialization failed:", error);
 
         if (!disposed) {
           setRoomError(
@@ -1221,21 +984,15 @@ function CallRoom({
         void createClient().removeChannel(channel);
       }
 
-      closePeerConnection(
-        peerConnectionRef.current,
-      );
+      closePeerConnection(peerConnectionRef.current);
 
       peerConnectionRef.current = null;
 
-      stopMediaStream(
-        localStreamRef.current,
-      );
+      stopMediaStream(localStreamRef.current);
 
       localStreamRef.current = null;
 
-      stopMediaStream(
-        remoteStreamRef.current,
-      );
+      stopMediaStream(remoteStreamRef.current);
 
       remoteStreamRef.current = null;
 
@@ -1252,36 +1009,25 @@ function CallRoom({
     sendSignal,
   ]);
 
-
   // ========================================
   // 14. ATTACH LOCAL VIDEO
   // ========================================
 
   useEffect(() => {
-    if (
-      localVideoRef.current &&
-      localStream
-    ) {
-      localVideoRef.current.srcObject =
-        localStream;
+    if (localVideoRef.current && localStream) {
+      localVideoRef.current.srcObject = localStream;
     }
   }, [localStream]);
-
 
   // ========================================
   // 15. ATTACH REMOTE VIDEO
   // ========================================
 
   useEffect(() => {
-    if (
-      remoteVideoRef.current &&
-      remoteStream
-    ) {
-      remoteVideoRef.current.srcObject =
-        remoteStream;
+    if (remoteVideoRef.current && remoteStream) {
+      remoteVideoRef.current.srcObject = remoteStream;
     }
   }, [remoteStream]);
-
 
   // ========================================
   // 16. TOGGLE MICROPHONE
@@ -1303,7 +1049,6 @@ function CallRoom({
     setIsMuted(nextMuted);
   }
 
-
   // ========================================
   // 17. TOGGLE CAMERA
   // ========================================
@@ -1324,7 +1069,6 @@ function CallRoom({
     setIsCameraOff(nextCameraOff);
   }
 
-
   // ========================================
   // 18. END CALL
   // ========================================
@@ -1342,9 +1086,7 @@ function CallRoom({
 
     const now = new Date().toISOString();
 
-    const {
-      error: participantError,
-    } = await supabase
+    const { error: participantError } = await supabase
       .from("call_participants")
       .update({
         left_at: now,
@@ -1353,16 +1095,11 @@ function CallRoom({
       .eq("user_id", currentUserId);
 
     if (participantError) {
-      console.error(
-        "Call participant exit update failed:",
-        participantError,
-      );
+      console.error("Call participant exit update failed:", participantError);
     }
 
     if (isInitiator) {
-      const {
-        error: callUpdateError,
-      } = await supabase
+      const { error: callUpdateError } = await supabase
         .from("calls")
         .update({
           status: "ended",
@@ -1372,32 +1109,22 @@ function CallRoom({
         .eq("initiated_by", currentUserId);
 
       if (callUpdateError) {
-        console.error(
-          "Call end update failed:",
-          callUpdateError,
-        );
+        console.error("Call end update failed:", callUpdateError);
       }
     }
 
     setCallEnded(true);
     setIsConnecting(false);
 
-    closePeerConnection(
-      peerConnectionRef.current,
-    );
+    closePeerConnection(peerConnectionRef.current);
 
-    stopMediaStream(
-      localStreamRef.current,
-    );
+    stopMediaStream(localStreamRef.current);
 
-    stopMediaStream(
-      remoteStreamRef.current,
-    );
+    stopMediaStream(remoteStreamRef.current);
 
     router.push("/calls");
     router.refresh();
   }
-
 
   // ========================================
   // 19. TERMINATED CALL SCREEN
@@ -1407,7 +1134,6 @@ function CallRoom({
     return (
       <div className="flex min-h-[70vh] items-center justify-center p-5">
         <div className="app-surface w-full max-w-md p-8 text-center">
-
           <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
             <PhoneOff size={28} />
           </div>
@@ -1428,12 +1154,10 @@ function CallRoom({
             <ArrowLeft size={17} />
             Back to calls
           </button>
-
         </div>
       </div>
     );
   }
-
 
   // ========================================
   // 20. ACTIVE CALL SCREEN
@@ -1441,11 +1165,9 @@ function CallRoom({
 
   return (
     <div className="relative flex min-h-[calc(100dvh-68px)] flex-col overflow-hidden bg-background">
-
       {/* Call header */}
 
       <header className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-4 py-3 sm:px-6">
-
         <button
           type="button"
           onClick={() => router.push("/calls")}
@@ -1461,9 +1183,7 @@ function CallRoom({
           </h1>
 
           <p className="text-xs text-muted-foreground">
-            {call.callType === "video"
-              ? "Video call"
-              : "Audio call"}
+            {call.callType === "video" ? "Video call" : "Audio call"}
           </p>
         </div>
 
@@ -1474,14 +1194,11 @@ function CallRoom({
             <Phone size={19} />
           )}
         </div>
-
       </header>
-
 
       {/* Media stage */}
 
       <main className="relative flex min-h-0 flex-1 items-center justify-center bg-neutral-950 p-3 sm:p-6">
-
         {/* Remote participant */}
 
         {call.callType === "video" && remoteStream ? (
@@ -1493,7 +1210,6 @@ function CallRoom({
           />
         ) : (
           <div className="flex flex-col items-center justify-center text-center">
-
             <div className="flex size-28 items-center justify-center rounded-full bg-white/10 text-3xl font-semibold text-white ring-1 ring-white/15">
               {getInitials(call.peerName)}
             </div>
@@ -1509,32 +1225,27 @@ function CallRoom({
                   ? "Connected"
                   : "Connecting..."}
             </p>
-
           </div>
         )}
 
-
         {/* Remote video placeholder overlay */}
 
-        {call.callType === "video" &&
-          !remoteStream && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <div className="flex size-24 items-center justify-center rounded-full bg-white/10 text-2xl font-semibold text-white">
-                {getInitials(call.peerName)}
-              </div>
-
-              <p className="mt-4 text-sm text-white/70">
-                Waiting for {call.peerName}...
-              </p>
+        {call.callType === "video" && !remoteStream && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <div className="flex size-24 items-center justify-center rounded-full bg-white/10 text-2xl font-semibold text-white">
+              {getInitials(call.peerName)}
             </div>
-          )}
 
+            <p className="mt-4 text-sm text-white/70">
+              Waiting for {call.peerName}...
+            </p>
+          </div>
+        )}
 
         {/* Local camera preview */}
 
         {call.callType === "video" && (
           <div className="absolute bottom-4 right-4 z-10 aspect-video w-28 overflow-hidden rounded-xl border border-white/20 bg-neutral-900 shadow-xl sm:bottom-6 sm:right-6 sm:w-48">
-
             <video
               ref={localVideoRef}
               autoPlay
@@ -1548,10 +1259,8 @@ function CallRoom({
                 <VideoOff size={22} />
               </div>
             )}
-
           </div>
         )}
-
 
         {/* Audio call local stream attachment */}
 
@@ -1564,7 +1273,6 @@ function CallRoom({
             className="hidden"
           />
         )}
-
 
         {/* Hidden audio playback element */}
 
@@ -1580,12 +1288,7 @@ function CallRoom({
         {/* Connection state */}
 
         <div className="absolute left-4 top-4 z-10 flex items-center gap-2 rounded-full bg-black/40 px-3 py-2 text-xs text-white/80 backdrop-blur-sm">
-          {isConnecting && (
-            <LoaderCircle
-              size={14}
-              className="animate-spin"
-            />
-          )}
+          {isConnecting && <LoaderCircle size={14} className="animate-spin" />}
 
           {connectionState === "connected"
             ? "Connected"
@@ -1593,9 +1296,7 @@ function CallRoom({
               ? "Connection failed"
               : "Connecting"}
         </div>
-
       </main>
-
 
       {/* Error message */}
 
@@ -1604,34 +1305,21 @@ function CallRoom({
           role="alert"
           className="mx-4 mt-3 flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive"
         >
-          <AlertCircle
-            size={16}
-            className="mt-0.5 shrink-0"
-          />
+          <AlertCircle size={16} className="mt-0.5 shrink-0" />
 
           <p>{roomError}</p>
         </div>
       )}
 
-
       {/* Call controls */}
 
       <footer className="flex shrink-0 items-center justify-center gap-3 border-t border-border bg-surface px-4 py-6 sm:gap-5">
-
         <button
           type="button"
           onClick={toggleMicrophone}
           disabled={!localStream}
-          aria-label={
-            isMuted
-              ? "Unmute microphone"
-              : "Mute microphone"
-          }
-          title={
-            isMuted
-              ? "Unmute microphone"
-              : "Mute microphone"
-          }
+          aria-label={isMuted ? "Unmute microphone" : "Mute microphone"}
+          title={isMuted ? "Unmute microphone" : "Mute microphone"}
           className={[
             "flex size-12 items-center justify-center rounded-full transition-colors disabled:opacity-40",
             isMuted
@@ -1639,29 +1327,16 @@ function CallRoom({
               : "bg-secondary text-secondary-foreground hover:bg-nav-active",
           ].join(" ")}
         >
-          {isMuted ? (
-            <MicOff size={20} />
-          ) : (
-            <Mic size={20} />
-          )}
+          {isMuted ? <MicOff size={20} /> : <Mic size={20} />}
         </button>
-
 
         {call.callType === "video" && (
           <button
             type="button"
             onClick={toggleCamera}
             disabled={!localStream}
-            aria-label={
-              isCameraOff
-                ? "Turn camera on"
-                : "Turn camera off"
-            }
-            title={
-              isCameraOff
-                ? "Turn camera on"
-                : "Turn camera off"
-            }
+            aria-label={isCameraOff ? "Turn camera on" : "Turn camera off"}
+            title={isCameraOff ? "Turn camera on" : "Turn camera off"}
             className={[
               "flex size-12 items-center justify-center rounded-full transition-colors disabled:opacity-40",
               isCameraOff
@@ -1669,14 +1344,9 @@ function CallRoom({
                 : "bg-secondary text-secondary-foreground hover:bg-nav-active",
             ].join(" ")}
           >
-            {isCameraOff ? (
-              <VideoOff size={20} />
-            ) : (
-              <Video size={20} />
-            )}
+            {isCameraOff ? <VideoOff size={20} /> : <Video size={20} />}
           </button>
         )}
-
 
         <button
           type="button"
@@ -1687,17 +1357,12 @@ function CallRoom({
           className="flex size-14 items-center justify-center rounded-full bg-destructive text-white shadow-lg transition-transform hover:scale-105 disabled:opacity-50"
         >
           {isEnding ? (
-            <LoaderCircle
-              size={22}
-              className="animate-spin"
-            />
+            <LoaderCircle size={22} className="animate-spin" />
           ) : (
             <PhoneOff size={22} />
           )}
         </button>
-
       </footer>
-
     </div>
   );
 }

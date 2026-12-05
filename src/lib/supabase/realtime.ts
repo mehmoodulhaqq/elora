@@ -1,16 +1,11 @@
-
 /* ==========================================
    ELORA — SUPABASE REALTIME
    File #23
    ========================================== */
 
-import type {
-  RealtimeChannel,
-  SupabaseClient,
-} from "@supabase/supabase-js";
+import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/types";
-
 
 // ==========================================
 // 1. SHARED TYPES
@@ -18,18 +13,11 @@ import type { Database } from "@/types";
 
 export type EloraSupabaseClient = SupabaseClient<Database>;
 
-export type RealtimeTable =
-  keyof Database["public"]["Tables"] & string;
+export type RealtimeTable = keyof Database["public"]["Tables"] & string;
 
-export type RealtimeStatusHandler = (
-  status: string,
-  error?: Error,
-) => void;
+export type RealtimeStatusHandler = (status: string, error?: Error) => void;
 
-export type RealtimeChangeHandler = (
-  payload: unknown,
-) => void;
-
+export type RealtimeChangeHandler = (payload: unknown) => void;
 
 // ==========================================
 // 2. GENERIC TABLE SUBSCRIPTION
@@ -47,13 +35,7 @@ export function subscribeToTableChanges(
   client: EloraSupabaseClient,
   options: TableSubscriptionOptions,
 ): RealtimeChannel {
-  const {
-    channelName,
-    table,
-    filter,
-    onChange,
-    onStatusChange,
-  } = options;
+  const { channelName, table, filter, onChange, onStatusChange } = options;
 
   const channel = client.channel(channelName);
 
@@ -77,7 +59,6 @@ export function subscribeToTableChanges(
   return channel;
 }
 
-
 // ==========================================
 // 3. CONVERSATION MESSAGES
 // ==========================================
@@ -96,7 +77,6 @@ export function subscribeToConversationMessages(
     onStatusChange,
   });
 }
-
 
 // ==========================================
 // 4. CONVERSATION MEMBERS
@@ -117,7 +97,6 @@ export function subscribeToConversationMembers(
   });
 }
 
-
 // ==========================================
 // 5. MESSAGE ACTIVITY
 // ==========================================
@@ -128,9 +107,7 @@ export function subscribeToMessageActivity(
   onChange: RealtimeChangeHandler,
   onStatusChange?: RealtimeStatusHandler,
 ): RealtimeChannel {
-  const channel = client.channel(
-    `elora:message:${messageId}:activity`,
-  );
+  const channel = client.channel(`elora:message:${messageId}:activity`);
 
   const messageFilter = `message_id=eq.${messageId}`;
 
@@ -172,7 +149,6 @@ export function subscribeToMessageActivity(
   return channel;
 }
 
-
 // ==========================================
 // 6. USER NOTIFICATIONS
 // ==========================================
@@ -191,7 +167,6 @@ export function subscribeToUserNotifications(
     onStatusChange,
   });
 }
-
 
 // ==========================================
 // 7. INCOMING FRIEND REQUESTS
@@ -212,7 +187,6 @@ export function subscribeToIncomingFriendRequests(
   });
 }
 
-
 // ==========================================
 // 8. USER-INITIATED CALLS
 // ==========================================
@@ -231,7 +205,6 @@ export function subscribeToUserCalls(
     onStatusChange,
   });
 }
-
 
 // ==========================================
 // 9. USER STORIES
@@ -252,7 +225,6 @@ export function subscribeToUserStories(
   });
 }
 
-
 // ==========================================
 // 10. UNSUBSCRIBE
 // ==========================================
@@ -267,7 +239,6 @@ export async function unsubscribeFromRealtime(
   await channel.unsubscribe();
 }
 
-
 // ==========================================
 // 11. UNSUBSCRIBE MULTIPLE CHANNELS
 // ==========================================
@@ -275,7 +246,5 @@ export async function unsubscribeFromRealtime(
 export async function unsubscribeFromAllRealtime(
   channels: readonly RealtimeChannel[],
 ): Promise<void> {
-  await Promise.all(
-    channels.map((channel) => channel.unsubscribe()),
-  );
+  await Promise.all(channels.map((channel) => channel.unsubscribe()));
 }

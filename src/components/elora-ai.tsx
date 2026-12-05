@@ -1,4 +1,3 @@
-
 "use client";
 
 /* ==========================================
@@ -6,13 +5,7 @@
    File #58
    ========================================== */
 
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import {
   Bot,
@@ -22,7 +15,6 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-
 
 // ==========================================
 // 1. TYPES
@@ -46,7 +38,6 @@ interface ApiResponse {
   error?: string;
 }
 
-
 // ==========================================
 // 2. CONFIGURATION
 // ==========================================
@@ -58,19 +49,14 @@ const MAX_TOTAL_CHARACTERS = 24000;
 const INITIAL_MESSAGE: ChatMessage = {
   id: "elora-welcome",
   role: "assistant",
-  content:
-    "Hello! I'm Elora AI. How can I help you today?",
+  content: "Hello! I'm Elora AI. How can I help you today?",
 };
-
 
 // ==========================================
 // 3. MESSAGE HELPERS
 // ==========================================
 
-function createMessage(
-  role: MessageRole,
-  content: string,
-): ChatMessage {
+function createMessage(role: MessageRole, content: string): ChatMessage {
   return {
     id: crypto.randomUUID(),
     role,
@@ -78,10 +64,7 @@ function createMessage(
   };
 }
 
-
-function prepareConversation(
-  messages: readonly ChatMessage[],
-): Array<{
+function prepareConversation(messages: readonly ChatMessage[]): Array<{
   role: MessageRole;
   content: string;
 }> {
@@ -98,10 +81,7 @@ function prepareConversation(
     0,
   );
 
-  while (
-    conversation.length > 1 &&
-    totalCharacters > MAX_TOTAL_CHARACTERS
-  ) {
+  while (conversation.length > 1 && totalCharacters > MAX_TOTAL_CHARACTERS) {
     const removed = conversation.shift();
 
     totalCharacters -= removed?.content.length ?? 0;
@@ -109,7 +89,6 @@ function prepareConversation(
 
   return conversation;
 }
-
 
 // ==========================================
 // 4. COMPONENT
@@ -120,9 +99,7 @@ export default function EloraAI() {
 
   const [open, setOpen] = useState(false);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    INITIAL_MESSAGE,
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
 
   const [draft, setDraft] = useState("");
 
@@ -133,7 +110,6 @@ export default function EloraAI() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
 
   // ========================================
   // 5. SCROLL TO LATEST MESSAGE
@@ -147,7 +123,6 @@ export default function EloraAI() {
       block: "end",
     });
   }, [messages, open, isSending]);
-
 
   // ========================================
   // 6. FOCUS INPUT WHEN OPENED
@@ -165,7 +140,6 @@ export default function EloraAI() {
     };
   }, [open]);
 
-
   // ========================================
   // 7. ESCAPE KEY
   // ========================================
@@ -182,30 +156,20 @@ export default function EloraAI() {
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.removeEventListener(
-        "keydown",
-        handleKeyDown,
-      );
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open]);
-
 
   // ========================================
   // 8. SEND MESSAGE
   // ========================================
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const content = draft.trim();
 
-    if (
-      !content ||
-      isSending ||
-      content.length > MAX_MESSAGE_LENGTH
-    ) {
+    if (!content || isSending || content.length > MAX_MESSAGE_LENGTH) {
       return;
     }
 
@@ -213,22 +177,14 @@ export default function EloraAI() {
     setDraft("");
     setIsSending(true);
 
-    const userMessage = createMessage(
-      "user",
-      content,
-    );
+    const userMessage = createMessage("user", content);
 
-    const updatedMessages = [
-      ...messages,
-      userMessage,
-    ];
+    const updatedMessages = [...messages, userMessage];
 
     setMessages(updatedMessages);
 
     try {
-      const conversation = prepareConversation(
-        updatedMessages,
-      );
+      const conversation = prepareConversation(updatedMessages);
 
       const response = await fetch("/api/ai", {
         method: "POST",
@@ -244,9 +200,9 @@ export default function EloraAI() {
         cache: "no-store",
       });
 
-      const result = await response
+      const result = (await response
         .json()
-        .catch(() => null) as ApiResponse | null;
+        .catch(() => null)) as ApiResponse | null;
 
       if (!response.ok || !result?.success || !result.data?.text) {
         throw new Error(
@@ -255,15 +211,9 @@ export default function EloraAI() {
         );
       }
 
-      const assistantMessage = createMessage(
-        "assistant",
-        result.data.text,
-      );
+      const assistantMessage = createMessage("assistant", result.data.text);
 
-      setMessages((previous) => [
-        ...previous,
-        assistantMessage,
-      ]);
+      setMessages((previous) => [...previous, assistantMessage]);
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -274,7 +224,6 @@ export default function EloraAI() {
       setIsSending(false);
     }
   }
-
 
   // ========================================
   // 9. RESET CONVERSATION
@@ -289,7 +238,6 @@ export default function EloraAI() {
 
     textareaRef.current?.focus();
   }
-
 
   // ========================================
   // 10. RENDER
@@ -311,12 +259,9 @@ export default function EloraAI() {
         >
           <Sparkles size={19} />
 
-          <span className="text-sm font-semibold">
-            Ask Elora AI
-          </span>
+          <span className="text-sm font-semibold">Ask Elora AI</span>
         </button>
       )}
-
 
       {/* ==================================
           AI CHAT PANEL
@@ -378,7 +323,6 @@ export default function EloraAI() {
             </div>
           </header>
 
-
           {/* ==================================
               MESSAGES
           ================================== */}
@@ -422,7 +366,6 @@ export default function EloraAI() {
               );
             })}
 
-
             {/* Loading indicator */}
 
             {isSending && (
@@ -432,11 +375,7 @@ export default function EloraAI() {
                 </div>
 
                 <div className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-border bg-surface-muted px-4 py-3 text-sm text-muted-foreground">
-                  <LoaderCircle
-                    size={15}
-                    className="animate-spin"
-                  />
-
+                  <LoaderCircle size={15} className="animate-spin" />
                   Elora is thinking...
                 </div>
               </div>
@@ -444,7 +383,6 @@ export default function EloraAI() {
 
             <div ref={messagesEndRef} />
           </div>
-
 
           {/* ==================================
               ERROR MESSAGE
@@ -460,7 +398,6 @@ export default function EloraAI() {
               </p>
             </div>
           )}
-
 
           {/* ==================================
               MESSAGE INPUT
@@ -479,10 +416,7 @@ export default function EloraAI() {
                   setError(null);
                 }}
                 onKeyDown={(event) => {
-                  if (
-                    event.key === "Enter" &&
-                    !event.shiftKey
-                  ) {
+                  if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
 
                     event.currentTarget.form?.requestSubmit();
@@ -508,10 +442,7 @@ export default function EloraAI() {
                 className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {isSending ? (
-                  <LoaderCircle
-                    size={18}
-                    className="animate-spin"
-                  />
+                  <LoaderCircle size={18} className="animate-spin" />
                 ) : (
                   <Send size={18} />
                 )}

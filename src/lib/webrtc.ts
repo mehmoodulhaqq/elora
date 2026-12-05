@@ -1,32 +1,21 @@
-
 /* ==========================================
    ELORA — WEBRTC UTILITIES
    File #60
    ========================================== */
-
 
 // ==========================================
 // 1. TYPES
 // ==========================================
 
 export interface WebRtcOptions {
-  onIceCandidate?: (
-    candidate: RTCIceCandidateInit,
-  ) => void;
+  onIceCandidate?: (candidate: RTCIceCandidateInit) => void;
 
-  onTrack?: (
-    event: RTCTrackEvent,
-  ) => void;
+  onTrack?: (event: RTCTrackEvent) => void;
 
-  onConnectionStateChange?: (
-    state: RTCPeerConnectionState,
-  ) => void;
+  onConnectionStateChange?: (state: RTCPeerConnectionState) => void;
 
-  onIceConnectionStateChange?: (
-    state: RTCIceConnectionState,
-  ) => void;
+  onIceConnectionStateChange?: (state: RTCIceConnectionState) => void;
 }
-
 
 // ==========================================
 // 2. ICE CONFIGURATION
@@ -46,7 +35,6 @@ export function getRtcConfiguration(): RTCConfiguration {
   };
 }
 
-
 // ==========================================
 // 3. BROWSER SUPPORT
 // ==========================================
@@ -60,7 +48,6 @@ export function isWebRtcSupported(): boolean {
   );
 }
 
-
 // ==========================================
 // 4. GET LOCAL MEDIA
 // ==========================================
@@ -69,9 +56,7 @@ export async function getLocalMedia(
   callType: "audio" | "video",
 ): Promise<MediaStream> {
   if (!isWebRtcSupported()) {
-    throw new Error(
-      "Your browser does not support audio and video calling.",
-    );
+    throw new Error("Your browser does not support audio and video calling.");
   }
 
   try {
@@ -100,39 +85,25 @@ export async function getLocalMedia(
           : false,
     });
   } catch (error) {
-    if (
-      error instanceof DOMException &&
-      error.name === "NotAllowedError"
-    ) {
+    if (error instanceof DOMException && error.name === "NotAllowedError") {
       throw new Error(
         "Camera or microphone permission was denied. Allow access in your browser settings and try again.",
       );
     }
 
-    if (
-      error instanceof DOMException &&
-      error.name === "NotFoundError"
-    ) {
-      throw new Error(
-        "No compatible camera or microphone was found.",
-      );
+    if (error instanceof DOMException && error.name === "NotFoundError") {
+      throw new Error("No compatible camera or microphone was found.");
     }
 
-    if (
-      error instanceof DOMException &&
-      error.name === "NotReadableError"
-    ) {
+    if (error instanceof DOMException && error.name === "NotReadableError") {
       throw new Error(
         "Your camera or microphone is already being used by another application.",
       );
     }
 
-    throw new Error(
-      "Your camera or microphone could not be started.",
-    );
+    throw new Error("Your camera or microphone could not be started.");
   }
 }
-
 
 // ==========================================
 // 5. CREATE PEER CONNECTION
@@ -142,20 +113,14 @@ export function createPeerConnection(
   options: WebRtcOptions = {},
 ): RTCPeerConnection {
   if (typeof window === "undefined") {
-    throw new Error(
-      "A WebRTC connection can only be created in the browser.",
-    );
+    throw new Error("A WebRTC connection can only be created in the browser.");
   }
 
-  const connection = new RTCPeerConnection(
-    getRtcConfiguration(),
-  );
+  const connection = new RTCPeerConnection(getRtcConfiguration());
 
   connection.onicecandidate = (event) => {
     if (event.candidate) {
-      options.onIceCandidate?.(
-        event.candidate.toJSON(),
-      );
+      options.onIceCandidate?.(event.candidate.toJSON());
     }
   };
 
@@ -164,20 +129,15 @@ export function createPeerConnection(
   };
 
   connection.onconnectionstatechange = () => {
-    options.onConnectionStateChange?.(
-      connection.connectionState,
-    );
+    options.onConnectionStateChange?.(connection.connectionState);
   };
 
   connection.oniceconnectionstatechange = () => {
-    options.onIceConnectionStateChange?.(
-      connection.iceConnectionState,
-    );
+    options.onIceConnectionStateChange?.(connection.iceConnectionState);
   };
 
   return connection;
 }
-
 
 // ==========================================
 // 6. ADD LOCAL MEDIA TRACKS
@@ -190,16 +150,13 @@ export function addLocalTracks(
   for (const track of stream.getTracks()) {
     const alreadyAdded = connection
       .getSenders()
-      .some(
-        (sender) => sender.track?.id === track.id,
-      );
+      .some((sender) => sender.track?.id === track.id);
 
     if (!alreadyAdded) {
       connection.addTrack(track, stream);
     }
   }
 }
-
 
 // ==========================================
 // 7. CREATE OFFER
@@ -218,7 +175,6 @@ export async function createCallOffer(
   return offer;
 }
 
-
 // ==========================================
 // 8. ACCEPT OFFER AND CREATE ANSWER
 // ==========================================
@@ -227,9 +183,7 @@ export async function createCallAnswer(
   connection: RTCPeerConnection,
   offer: RTCSessionDescriptionInit,
 ): Promise<RTCSessionDescriptionInit> {
-  await connection.setRemoteDescription(
-    new RTCSessionDescription(offer),
-  );
+  await connection.setRemoteDescription(new RTCSessionDescription(offer));
 
   const answer = await connection.createAnswer();
 
@@ -237,7 +191,6 @@ export async function createCallAnswer(
 
   return answer;
 }
-
 
 // ==========================================
 // 9. APPLY REMOTE ANSWER
@@ -247,11 +200,8 @@ export async function applyCallAnswer(
   connection: RTCPeerConnection,
   answer: RTCSessionDescriptionInit,
 ): Promise<void> {
-  await connection.setRemoteDescription(
-    new RTCSessionDescription(answer),
-  );
+  await connection.setRemoteDescription(new RTCSessionDescription(answer));
 }
-
 
 // ==========================================
 // 10. ADD REMOTE ICE CANDIDATE
@@ -261,19 +211,14 @@ export async function addRemoteIceCandidate(
   connection: RTCPeerConnection,
   candidate: RTCIceCandidateInit,
 ): Promise<void> {
-  await connection.addIceCandidate(
-    new RTCIceCandidate(candidate),
-  );
+  await connection.addIceCandidate(new RTCIceCandidate(candidate));
 }
-
 
 // ==========================================
 // 11. STOP MEDIA STREAM
 // ==========================================
 
-export function stopMediaStream(
-  stream: MediaStream | null | undefined,
-): void {
+export function stopMediaStream(stream: MediaStream | null | undefined): void {
   if (!stream) {
     return;
   }
@@ -282,7 +227,6 @@ export function stopMediaStream(
     track.stop();
   }
 }
-
 
 // ==========================================
 // 12. CLOSE PEER CONNECTION

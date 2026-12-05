@@ -9,16 +9,9 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 
-import {
-  isValidUuid,
-  normalizePlainText,
-} from "@/lib/security";
+import { isValidUuid, normalizePlainText } from "@/lib/security";
 
-import type {
-  ActionResult,
-  Profile,
-} from "@/types";
-
+import type { ActionResult, Profile } from "@/types";
 
 // ==========================================
 // 1. EXPORTED TYPES
@@ -46,7 +39,6 @@ export interface ConversationCreated {
   conversationId: string;
 }
 
-
 // ==========================================
 // 2. AUTHENTICATED USER
 // ==========================================
@@ -69,7 +61,6 @@ async function getAuthenticatedUser() {
   };
 }
 
-
 // ==========================================
 // 3. PROFILE MAPPER
 // ==========================================
@@ -78,14 +69,10 @@ function mapProfile(profile: Profile): SocialProfile {
   return {
     id: profile.id,
     username: profile.username,
-    displayName:
-      profile.display_name ||
-      profile.username ||
-      "Elora member",
+    displayName: profile.display_name || profile.username || "Elora member",
     avatarUrl: null,
   };
 }
-
 
 // ==========================================
 // 4. SEARCH USERS
@@ -101,8 +88,7 @@ export async function searchUsersAction(
     };
   }
 
-  const normalizedQuery = normalizePlainText(query, 50)
-    .replace(/^@+/, "");
+  const normalizedQuery = normalizePlainText(query, 50).replace(/^@+/, "");
 
   if (normalizedQuery.length < 2) {
     return {
@@ -114,10 +100,7 @@ export async function searchUsersAction(
   try {
     const { supabase, user } = await getAuthenticatedUser();
 
-    const {
-      data: profiles,
-      error: searchError,
-    } = await supabase
+    const { data: profiles, error: searchError } = await supabase
       .from("profiles")
       .select(
         "id, username, display_name, about, avatar_path, banner_path, created_at, updated_at",
@@ -170,9 +153,7 @@ export async function searchUsersAction(
       supabase
         .from("friendships")
         .select("user_low, user_high")
-        .or(
-          `user_low.eq.${user.id},user_high.eq.${user.id}`,
-        ),
+        .or(`user_low.eq.${user.id},user_high.eq.${user.id}`),
 
       supabase
         .from("friend_requests")
@@ -251,7 +232,6 @@ export async function searchUsersAction(
     };
   }
 }
-
 
 // ==========================================
 // 5. SEND FRIEND REQUEST
@@ -422,7 +402,6 @@ export async function sendFriendRequestAction(
   }
 }
 
-
 // ==========================================
 // 6. RESPOND TO FRIEND REQUEST
 // ==========================================
@@ -510,7 +489,6 @@ export async function respondToFriendRequestAction(
   }
 }
 
-
 // ==========================================
 // 7. CREATE OR OPEN DIRECT CONVERSATION
 // ==========================================
@@ -550,11 +528,10 @@ export async function createDirectConversationAction(
       };
     }
 
-    const { data: memberships, error: membershipError } =
-      await supabase
-        .from("conversation_members")
-        .select("conversation_id")
-        .eq("user_id", user.id);
+    const { data: memberships, error: membershipError } = await supabase
+      .from("conversation_members")
+      .select("conversation_id")
+      .eq("user_id", user.id);
 
     if (membershipError) {
       return {
@@ -606,15 +583,14 @@ export async function createDirectConversationAction(
       };
     }
 
-    const { data: conversation, error: conversationError } =
-      await supabase
-        .from("conversations")
-        .insert({
-          type: "direct",
-          created_by: user.id,
-        })
-        .select("id")
-        .single();
+    const { data: conversation, error: conversationError } = await supabase
+      .from("conversations")
+      .insert({
+        type: "direct",
+        created_by: user.id,
+      })
+      .select("id")
+      .single();
 
     if (conversationError || !conversation) {
       console.error("Direct conversation creation failed:", conversationError);
@@ -684,7 +660,6 @@ export async function createDirectConversationAction(
   }
 }
 
-
 // ==========================================
 // 8. CREATE GROUP CONVERSATION
 // ==========================================
@@ -706,15 +681,11 @@ export async function createGroupConversationAction(
 
   const title = normalizePlainText(input.title, 60);
   const description = normalizePlainText(
-    typeof input.description === "string"
-      ? input.description
-      : "",
+    typeof input.description === "string" ? input.description : "",
     200,
   );
 
-  const memberIds = [
-    ...new Set(input.memberIds),
-  ];
+  const memberIds = [...new Set(input.memberIds)];
 
   if (title.length < 2) {
     return {
@@ -766,17 +737,16 @@ export async function createGroupConversationAction(
       };
     }
 
-    const { data: conversation, error: conversationError } =
-      await supabase
-        .from("conversations")
-        .insert({
-          type: "group",
-          title,
-          description: description || null,
-          created_by: user.id,
-        })
-        .select("id")
-        .single();
+    const { data: conversation, error: conversationError } = await supabase
+      .from("conversations")
+      .insert({
+        type: "group",
+        title,
+        description: description || null,
+        created_by: user.id,
+      })
+      .select("id")
+      .single();
 
     if (conversationError || !conversation) {
       console.error("Group conversation creation failed:", conversationError);

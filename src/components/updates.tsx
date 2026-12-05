@@ -32,19 +32,11 @@ import {
   X,
 } from "lucide-react";
 
-import {
-  createClient,
-} from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
-import {
-  STORAGE_BUCKETS,
-} from "@/lib/storage";
+import { STORAGE_BUCKETS } from "@/lib/storage";
 
-import type {
-  StoryAudience,
-  StoryType,
-} from "@/types";
-
+import type { StoryAudience, StoryType } from "@/types";
 
 // ==========================================
 // 1. TYPES
@@ -84,7 +76,6 @@ interface StoryViewerProps {
 
 type PublishAudience = "everyone" | "friends";
 
-
 // ==========================================
 // 2. UPLOAD POLICIES
 // ==========================================
@@ -92,16 +83,9 @@ type PublishAudience = "everyone" | "friends";
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const MAX_VIDEO_SIZE = 25 * 1024 * 1024;
 
-const IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-];
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-const VIDEO_TYPES = [
-  "video/mp4",
-  "video/webm",
-];
+const VIDEO_TYPES = ["video/mp4", "video/webm"];
 
 function getFileExtension(file: File): string | null {
   const extensions: Record<string, string> = {
@@ -120,11 +104,8 @@ function getStoryType(file: File | null): StoryType {
     return "text";
   }
 
-  return file.type.startsWith("video/")
-    ? "video"
-    : "image";
+  return file.type.startsWith("video/") ? "video" : "image";
 }
-
 
 // ==========================================
 // 3. DATE HELPERS
@@ -144,17 +125,14 @@ function formatStoryTime(value: string): string {
 }
 
 function getRemainingTime(value: string): string {
-  const difference =
-    new Date(value).getTime() - Date.now();
+  const difference = new Date(value).getTime() - Date.now();
 
   if (difference <= 0) {
     return "Expired";
   }
 
   const hours = Math.floor(difference / 3_600_000);
-  const minutes = Math.floor(
-    (difference % 3_600_000) / 60_000,
-  );
+  const minutes = Math.floor((difference % 3_600_000) / 60_000);
 
   if (hours > 0) {
     return `${hours}h ${minutes}m left`;
@@ -162,7 +140,6 @@ function getRemainingTime(value: string): string {
 
   return `${Math.max(minutes, 1)}m left`;
 }
-
 
 // ==========================================
 // 4. AVATAR
@@ -213,7 +190,6 @@ function Avatar({
   );
 }
 
-
 // ==========================================
 // 5. STORY COMPOSER
 // ==========================================
@@ -228,8 +204,7 @@ function StoryComposer({
   onClose: () => void;
 }) {
   const [text, setText] = useState("");
-  const [audience, setAudience] =
-    useState<PublishAudience>("friends");
+  const [audience, setAudience] = useState<PublishAudience>("friends");
 
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -238,40 +213,42 @@ function StoryComposer({
   const [publishing, setPublishing] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-
+  const previewUrlRef = useRef<string | null>(null);
 
   // ----------------------------------------
-  // File preview lifecycle
-  // ----------------------------------------
+  // Revoke the active preview URL when the composer unmounts.
+  useEffect(
+    () => () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    },
+    [],
+  );
 
-  useEffect(() => {
-    if (!file) {
-      setPreviewUrl(null);
-      return;
+  function replacePreview(nextFile: File | null) {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
     }
 
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewUrl(objectUrl);
-
-    return () => {
-      URL.revokeObjectURL(objectUrl);
-    };
-  }, [file]);
-
+    const nextPreviewUrl = nextFile ? URL.createObjectURL(nextFile) : null;
+    previewUrlRef.current = nextPreviewUrl;
+    setPreviewUrl(nextPreviewUrl);
+    setFile(nextFile);
+  }
 
   // ----------------------------------------
   // Select media
   // ----------------------------------------
 
-  function handleFileChange(
-    event: ChangeEvent<HTMLInputElement>,
-  ) {
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.target.files?.[0] ?? null;
 
     setError(null);
 
     if (!selected) {
-      setFile(null);
+      replacePreview(null);
       return;
     }
 
@@ -284,9 +261,7 @@ function StoryComposer({
       return;
     }
 
-    const maxSize = isVideo
-      ? MAX_VIDEO_SIZE
-      : MAX_IMAGE_SIZE;
+    const maxSize = isVideo ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
 
     if (selected.size > maxSize) {
       setError(
@@ -299,17 +274,14 @@ function StoryComposer({
       return;
     }
 
-    setFile(selected);
+    replacePreview(selected);
   }
-
 
   // ----------------------------------------
   // Publish story
   // ----------------------------------------
 
-  async function handlePublish(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handlePublish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError(null);
@@ -347,14 +319,13 @@ function StoryComposer({
 
         const path = `${currentUserId}/${crypto.randomUUID()}.${extension}`;
 
-        const { data: uploadData, error: uploadError } =
-          await supabase.storage
-            .from(STORAGE_BUCKETS.storyMedia)
-            .upload(path, file, {
-              cacheControl: "3600",
-              contentType: file.type,
-              upsert: false,
-            });
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from(STORAGE_BUCKETS.storyMedia)
+          .upload(path, file, {
+            cacheControl: "3600",
+            contentType: file.type,
+            upsert: false,
+          });
 
         if (uploadError || !uploadData) {
           console.error("Story media upload failed:", uploadError);
@@ -368,17 +339,13 @@ function StoryComposer({
         uploadedPath = uploadData.path;
       }
 
-
       // --------------------------------------
       // Create story record
       // --------------------------------------
 
       const storyType = getStoryType(file);
 
-      const {
-        data: createdStory,
-        error: insertError,
-      } = await supabase
+      const { data: createdStory, error: insertError } = await supabase
         .from("stories")
         .insert({
           author_id: currentUserId,
@@ -386,9 +353,7 @@ function StoryComposer({
           text_content: safeText || null,
           story_type: storyType,
           audience,
-          expires_at: new Date(
-            Date.now() + 24 * 60 * 60 * 1000,
-          ).toISOString(),
+          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         })
         .select("id")
         .single();
@@ -423,7 +388,6 @@ function StoryComposer({
     }
   }
 
-
   // ----------------------------------------
   // Render composer
   // ----------------------------------------
@@ -438,10 +402,7 @@ function StoryComposer({
       >
         <header className="flex items-center justify-between">
           <div>
-            <h2
-              id="story-composer-title"
-              className="text-lg font-bold"
-            >
+            <h2 id="story-composer-title" className="text-lg font-bold">
               Create an update
             </h2>
 
@@ -461,11 +422,7 @@ function StoryComposer({
           </button>
         </header>
 
-
-        <form
-          onSubmit={handlePublish}
-          className="mt-5 space-y-4"
-        >
+        <form onSubmit={handlePublish} className="mt-5 space-y-4">
           <textarea
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -480,7 +437,6 @@ function StoryComposer({
               {text.length}/700
             </span>
           </div>
-
 
           {/* Media preview */}
 
@@ -504,7 +460,7 @@ function StoryComposer({
               <button
                 type="button"
                 onClick={() => {
-                  setFile(null);
+                  replacePreview(null);
 
                   if (fileInputRef.current) {
                     fileInputRef.current.value = "";
@@ -517,7 +473,6 @@ function StoryComposer({
               </button>
             </div>
           )}
-
 
           {/* Media selection */}
 
@@ -537,7 +492,6 @@ function StoryComposer({
             <ImagePlus size={17} />
             {file ? "Choose different media" : "Add a photo or video"}
           </button>
-
 
           {/* Audience */}
 
@@ -578,13 +532,11 @@ function StoryComposer({
             </div>
           </div>
 
-
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           )}
-
 
           <button
             type="submit"
@@ -609,31 +561,20 @@ function StoryComposer({
   );
 }
 
-
 // ==========================================
 // 6. STORY CARD
 // ==========================================
 
-function StoryCard({
-  story,
-}: {
-  story: StoryFeedItem;
-}) {
+function StoryCard({ story }: { story: StoryFeedItem }) {
   return (
     <Link
       href={`/updates/${story.id}`}
       className="group flex min-w-0 flex-col items-center gap-2 rounded-xl p-2 text-center transition hover:bg-surface-muted"
     >
-      <Avatar
-        author={story.author}
-        size="large"
-        viewed={story.viewed}
-      />
+      <Avatar author={story.author} size="large" viewed={story.viewed} />
 
       <span className="w-full truncate text-xs font-medium">
-        {story.isOwnStory
-          ? "Your update"
-          : story.author.displayName}
+        {story.isOwnStory ? "Your update" : story.author.displayName}
       </span>
 
       <span className="text-[10px] text-muted-foreground">
@@ -647,26 +588,17 @@ function StoryCard({
   );
 }
 
-
 // ==========================================
 // 7. STORY PREVIEW CARD
 // ==========================================
 
-function StoryPreview({
-  story,
-}: {
-  story: StoryFeedItem;
-}) {
+function StoryPreview({ story }: { story: StoryFeedItem }) {
   return (
     <Link
       href={`/updates/${story.id}`}
       className="group app-surface flex min-w-0 items-center gap-3 p-3 transition hover:border-primary/40 hover:bg-surface-muted"
     >
-      <Avatar
-        author={story.author}
-        size="medium"
-        viewed={story.viewed}
-      />
+      <Avatar author={story.author} size="medium" viewed={story.viewed} />
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">
@@ -707,23 +639,16 @@ function StoryPreview({
   );
 }
 
-
 // ==========================================
 // 8. MAIN UPDATES COMPONENT
 // ==========================================
 
-export default function Updates({
-  currentUserId,
-  stories,
-}: UpdatesProps) {
+export default function Updates({ currentUserId, stories }: UpdatesProps) {
   const router = useRouter();
 
   const [composerOpen, setComposerOpen] = useState(false);
-  const [deletingStoryId, setDeletingStoryId] = useState<string | null>(
-    null,
-  );
+  const [deletingStoryId, setDeletingStoryId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
 
   // ----------------------------------------
   // Group stories by author
@@ -742,8 +667,7 @@ export default function Updates({
       author: items[0].author,
       stories: items.sort(
         (a, b) =>
-          new Date(b.createdAt).getTime() -
-          new Date(a.createdAt).getTime(),
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       ),
     }))
     .sort((a, b) => {
@@ -762,7 +686,6 @@ export default function Updates({
         new Date(a.stories[0].createdAt).getTime()
       );
     });
-
 
   // ----------------------------------------
   // Delete own story
@@ -805,10 +728,7 @@ export default function Updates({
           .remove([story.mediaPath]);
 
         if (storageError) {
-          console.error(
-            "Story media cleanup failed:",
-            storageError,
-          );
+          console.error("Story media cleanup failed:", storageError);
         }
       }
 
@@ -820,7 +740,6 @@ export default function Updates({
       setDeletingStoryId(null);
     }
   }
-
 
   // ----------------------------------------
   // Render feed
@@ -838,7 +757,6 @@ export default function Updates({
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 p-3 sm:p-5 lg:p-8">
-
       {/* Heading */}
 
       <header className="flex items-center justify-between gap-4">
@@ -847,9 +765,7 @@ export default function Updates({
             Stay connected
           </p>
 
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">
-            Updates
-          </h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight">Updates</h1>
 
           <p className="mt-1 text-sm text-muted-foreground">
             Share moments and see what your friends are up to.
@@ -867,7 +783,6 @@ export default function Updates({
         </button>
       </header>
 
-
       {/* Feedback */}
 
       {error && (
@@ -876,14 +791,11 @@ export default function Updates({
         </p>
       )}
 
-
       {/* Story avatars */}
 
       <section className="app-surface p-4 sm:p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-semibold">
-            Recent updates
-          </h2>
+          <h2 className="font-semibold">Recent updates</h2>
 
           <span className="text-xs text-muted-foreground">
             {stories.length} active
@@ -901,11 +813,7 @@ export default function Updates({
             <div className="relative">
               <div className="flex size-16 items-center justify-center rounded-full border-2 border-dashed border-primary/50 bg-secondary text-primary">
                 {latestOwnStory ? (
-                  <Avatar
-                    author={latestOwnStory.author}
-                    size="large"
-                    viewed
-                  />
+                  <Avatar author={latestOwnStory.author} size="large" viewed />
                 ) : (
                   <Plus size={24} />
                 )}
@@ -916,36 +824,25 @@ export default function Updates({
               </span>
             </div>
 
-            <span className="text-xs font-medium">
-              Your update
-            </span>
+            <span className="text-xs font-medium">Your update</span>
           </button>
-
 
           {authorGroups
             .filter((group) => group.author.id !== currentUserId)
             .map((group) => {
               const latestStory = group.stories[0];
 
-              return (
-                <StoryCard
-                  key={group.author.id}
-                  story={latestStory}
-                />
-              );
+              return <StoryCard key={group.author.id} story={latestStory} />;
             })}
         </div>
       </section>
-
 
       {/* Your own updates */}
 
       {ownStories.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold">
-              Your updates
-            </h2>
+            <h2 className="font-semibold">Your updates</h2>
 
             <span className="text-xs text-muted-foreground">
               {ownStories.length}
@@ -957,19 +854,10 @@ export default function Updates({
               key={story.id}
               className="app-surface flex items-center gap-3 p-3"
             >
-              <Avatar
-                author={story.author}
-                size="medium"
-                viewed
-              />
+              <Avatar author={story.author} size="medium" viewed />
 
-              <Link
-                href={`/updates/${story.id}`}
-                className="min-w-0 flex-1"
-              >
-                <p className="text-sm font-semibold">
-                  Your update
-                </p>
+              <Link href={`/updates/${story.id}`} className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">Your update</p>
 
                 <p className="mt-1 truncate text-xs text-muted-foreground">
                   {story.textContent ||
@@ -981,8 +869,7 @@ export default function Updates({
                 </p>
 
                 <p className="mt-1 text-[10px] text-muted-foreground">
-                  {story.viewCount} views ·{" "}
-                  {getRemainingTime(story.expiresAt)}
+                  {story.viewCount} views · {getRemainingTime(story.expiresAt)}
                 </p>
               </Link>
 
@@ -1012,14 +899,11 @@ export default function Updates({
         </section>
       )}
 
-
       {/* Friends' updates */}
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">
-            Friends' updates
-          </h2>
+          <h2 className="font-semibold">Friends&apos; updates</h2>
 
           <span className="text-xs text-muted-foreground">
             {otherStories.length}
@@ -1032,27 +916,21 @@ export default function Updates({
               <Users size={25} />
             </div>
 
-            <h3 className="mt-4 font-semibold">
-              No updates yet
-            </h3>
+            <h3 className="mt-4 font-semibold">No updates yet</h3>
 
             <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-              When your friends share photos, videos or text updates,
-              they will appear here.
+              When your friends share photos, videos or text updates, they will
+              appear here.
             </p>
           </div>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
             {otherStories.map((story) => (
-              <StoryPreview
-                key={story.id}
-                story={story}
-              />
+              <StoryPreview key={story.id} story={story} />
             ))}
           </div>
         )}
       </section>
-
 
       {/* Composer */}
 
@@ -1070,20 +948,14 @@ export default function Updates({
   );
 }
 
-
 // ==========================================
 // 9. FULL STORY VIEWER
 // ==========================================
 
-export function StoryViewer({
-  currentUserId,
-  story,
-}: StoryViewerProps) {
+export function StoryViewer({ currentUserId, story }: StoryViewerProps) {
   const router = useRouter();
 
-  const [remaining, setRemaining] = useState(
-    getRemainingTime(story.expiresAt),
-  );
+  const [remaining, setRemaining] = useState(getRemainingTime(story.expiresAt));
 
   const [elapsed, setElapsed] = useState(0);
 
@@ -1098,28 +970,20 @@ export function StoryViewer({
     return () => window.clearInterval(interval);
   }, [story.expiresAt]);
 
-
   useEffect(() => {
     if (remaining === "Expired") {
       router.replace("/updates");
     }
   }, [remaining, router]);
 
+  const durationSeconds = story.storyType === "video" ? 30 : 10;
 
-  const durationSeconds = story.storyType === "video"
-    ? 30
-    : 10;
-
-  const progress = Math.min(
-    100,
-    (elapsed / durationSeconds) * 100,
-  );
+  const progress = Math.min(100, (elapsed / durationSeconds) * 100);
 
   const isVideo = story.storyType === "video";
 
   return (
     <main className="fixed inset-0 z-50 flex items-center justify-center bg-[#101018] p-0 sm:p-4">
-
       {/* Back navigation */}
 
       <Link
@@ -1130,11 +994,9 @@ export function StoryViewer({
         <ArrowLeft size={19} />
       </Link>
 
-
       {/* Story frame */}
 
       <section className="relative flex h-full max-h-[900px] w-full max-w-[520px] flex-col overflow-hidden bg-[#191923] sm:rounded-3xl">
-
         {/* Media */}
 
         {story.mediaUrl && isVideo ? (
@@ -1155,7 +1017,6 @@ export function StoryViewer({
           />
         ) : null}
 
-
         {/* Text-only background */}
 
         {!story.mediaUrl && (
@@ -1165,7 +1026,6 @@ export function StoryViewer({
             </p>
           </div>
         )}
-
 
         {/* Text overlay on media */}
 
@@ -1177,11 +1037,9 @@ export function StoryViewer({
           </div>
         )}
 
-
         {/* Top overlay */}
 
         <div className="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/65 to-transparent p-4 pt-5">
-
           {/* Progress */}
 
           <div className="mb-4 h-1 overflow-hidden rounded-full bg-white/30">
@@ -1191,15 +1049,10 @@ export function StoryViewer({
             />
           </div>
 
-
           {/* Author information */}
 
           <div className="flex items-center gap-3">
-            <Avatar
-              author={story.author}
-              size="small"
-              viewed
-            />
+            <Avatar author={story.author} size="small" viewed />
 
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-white">
@@ -1226,7 +1079,6 @@ export function StoryViewer({
           </div>
         </div>
 
-
         {/* Author actions */}
 
         {isOwnStory && (
@@ -1236,7 +1088,6 @@ export function StoryViewer({
             </div>
           </div>
         )}
-
 
         {/* Story navigation */}
 
@@ -1259,7 +1110,6 @@ export function StoryViewer({
             <ChevronRight size={25} />
           </Link>
         </div>
-
       </section>
     </main>
   );

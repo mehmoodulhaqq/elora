@@ -1,9 +1,7 @@
-
 /* ==========================================
    ELORA — VALIDATION AND ERROR UTILITIES
    File #42
    ========================================== */
-
 
 // ==========================================
 // 1. TYPES
@@ -19,7 +17,6 @@ export interface SafeErrorOptions {
   includeValidationDetails?: boolean;
 }
 
-
 // ==========================================
 // 2. COMMON SAFE MESSAGES
 // ==========================================
@@ -30,32 +27,28 @@ const SAFE_ERROR_MESSAGES: Record<string, string> = {
   "23502": "Some required information is missing.",
   "23514": "The submitted information does not meet the requirements.",
   "42501": "You do not have permission to perform this action.",
-  "PGRST116": "The requested information could not be found.",
-  "PGRST301": "Your session has expired. Please sign in again.",
-  "invalid_credentials": "The email or password is incorrect.",
-  "email_not_confirmed": "Please verify your email address before continuing.",
-  "user_already_exists": "An account with this email address already exists.",
-  "weak_password": "Choose a stronger password.",
-  "over_email_send_rate_limit": "Too many email requests. Please wait before trying again.",
-  "over_request_rate_limit": "Too many requests. Please wait and try again.",
-  "rate_limit_exceeded": "Too many requests. Please wait and try again.",
+  PGRST116: "The requested information could not be found.",
+  PGRST301: "Your session has expired. Please sign in again.",
+  invalid_credentials: "The email or password is incorrect.",
+  email_not_confirmed: "Please verify your email address before continuing.",
+  user_already_exists: "An account with this email address already exists.",
+  weak_password: "Choose a stronger password.",
+  over_email_send_rate_limit:
+    "Too many email requests. Please wait before trying again.",
+  over_request_rate_limit: "Too many requests. Please wait and try again.",
+  rate_limit_exceeded: "Too many requests. Please wait and try again.",
   "storage/object-not-found": "The requested file could not be found.",
   "storage/unauthorized": "You do not have permission to access this file.",
   "storage/invalid-credentials": "File storage could not verify your access.",
 };
 
-
 // ==========================================
 // 3. SAFE FALLBACK
 // ==========================================
 
-const DEFAULT_FALLBACK =
-  "Something went wrong. Please try again.";
+const DEFAULT_FALLBACK = "Something went wrong. Please try again.";
 
-
-function normalizeErrorCode(
-  value: unknown,
-): string | null {
+function normalizeErrorCode(value: unknown): string | null {
   if (typeof value !== "string") {
     return null;
   }
@@ -65,31 +58,23 @@ function normalizeErrorCode(
   return normalized || null;
 }
 
-
 // ==========================================
 // 4. EXTRACT ERROR CODE
 // ==========================================
 
 function getErrorCode(error: unknown): string | null {
-  if (
-    !error ||
-    typeof error !== "object" ||
-    !("code" in error)
-  ) {
+  if (!error || typeof error !== "object" || !("code" in error)) {
     return null;
   }
 
   return normalizeErrorCode(error.code);
 }
 
-
 // ==========================================
 // 5. VALIDATION ERROR EXTRACTION
 // ==========================================
 
-export function getValidationIssues(
-  error: unknown,
-): ValidationIssue[] {
+export function getValidationIssues(error: unknown): ValidationIssue[] {
   if (!error || typeof error !== "object") {
     return [];
   }
@@ -130,7 +115,6 @@ export function getValidationIssues(
   });
 }
 
-
 // ==========================================
 // 6. VALIDATION MESSAGE
 // ==========================================
@@ -147,7 +131,6 @@ export function getValidationErrorMessage(
 
   return issues[0].message;
 }
-
 
 // ==========================================
 // 7. SAFE ERROR MESSAGE
@@ -200,45 +183,27 @@ export function getSafeErrorMessage(
   return safeFallback;
 }
 
-
 // ==========================================
 // 8. ERROR CLASSIFICATION
 // ==========================================
 
-export function isDuplicateError(
-  error: unknown,
-): boolean {
+export function isDuplicateError(error: unknown): boolean {
   return getErrorCode(error) === "23505";
 }
 
-
-export function isPermissionError(
-  error: unknown,
-): boolean {
+export function isPermissionError(error: unknown): boolean {
   const code = getErrorCode(error);
 
-  return (
-    code === "42501" ||
-    code === "storage/unauthorized"
-  );
+  return code === "42501" || code === "storage/unauthorized";
 }
 
-
-export function isNotFoundError(
-  error: unknown,
-): boolean {
+export function isNotFoundError(error: unknown): boolean {
   const code = getErrorCode(error);
 
-  return (
-    code === "PGRST116" ||
-    code === "storage/object-not-found"
-  );
+  return code === "PGRST116" || code === "storage/object-not-found";
 }
 
-
-export function isRateLimitError(
-  error: unknown,
-): boolean {
+export function isRateLimitError(error: unknown): boolean {
   const code = getErrorCode(error);
 
   return (
@@ -247,7 +212,6 @@ export function isRateLimitError(
     code === "rate_limit_exceeded"
   );
 }
-
 
 // ==========================================
 // 9. ERROR UTILITIES

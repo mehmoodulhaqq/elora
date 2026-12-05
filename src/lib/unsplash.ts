@@ -1,4 +1,3 @@
-
 /* ==========================================
    ELORA — UNSPLASH API INTEGRATION
    File #43
@@ -9,7 +8,6 @@ import {
   type Wallpaper,
   type WallpaperCategoryId,
 } from "@/lib/appearance";
-
 
 // ==========================================
 // 1. TYPES
@@ -60,21 +58,16 @@ export class UnsplashApiError extends Error {
   }
 }
 
-
 // ==========================================
 // 2. CONFIGURATION
 // ==========================================
 
-const UNSPLASH_API_BASE =
-  "https://api.unsplash.com";
+const UNSPLASH_API_BASE = "https://api.unsplash.com";
 
 const UNSPLASH_UTM_SOURCE = "Elora";
 const UNSPLASH_UTM_MEDIUM = "referral";
 
-const CATEGORY_SEARCH_TERMS: Record<
-  WallpaperCategoryId,
-  string
-> = {
+const CATEGORY_SEARCH_TERMS: Record<WallpaperCategoryId, string> = {
   nature: "nature landscapes mountains forest",
   textures: "photography textures materials surfaces",
   minimal: "minimal aesthetic photography",
@@ -83,10 +76,7 @@ const CATEGORY_SEARCH_TERMS: Record<
   space: "space stars cosmic dreamy photography",
 };
 
-const CATEGORY_COUNTS: Record<
-  WallpaperCategoryId,
-  number
-> = {
+const CATEGORY_COUNTS: Record<WallpaperCategoryId, number> = {
   nature: 6,
   textures: 5,
   minimal: 5,
@@ -94,7 +84,6 @@ const CATEGORY_COUNTS: Record<
   architecture: 4,
   space: 5,
 };
-
 
 // ==========================================
 // 3. ACCESS KEY
@@ -104,38 +93,25 @@ function getUnsplashAccessKey(): string {
   const accessKey = process.env.UNSPLASH_ACCESS_KEY;
 
   if (!accessKey?.trim()) {
-    throw new UnsplashApiError(
-      "The wallpaper service is not configured.",
-      503,
-    );
+    throw new UnsplashApiError("The wallpaper service is not configured.", 503);
   }
 
   return accessKey.trim();
 }
 
-
 // ==========================================
 // 4. URL HELPERS
 // ==========================================
 
-function addAttributionParameters(
-  value: string,
-): string {
+function addAttributionParameters(value: string): string {
   const url = new URL(value);
 
-  url.searchParams.set(
-    "utm_source",
-    UNSPLASH_UTM_SOURCE,
-  );
+  url.searchParams.set("utm_source", UNSPLASH_UTM_SOURCE);
 
-  url.searchParams.set(
-    "utm_medium",
-    UNSPLASH_UTM_MEDIUM,
-  );
+  url.searchParams.set("utm_medium", UNSPLASH_UTM_MEDIUM);
 
   return url.toString();
 }
-
 
 // ==========================================
 // 5. CATEGORY VALIDATION
@@ -144,18 +120,12 @@ function addAttributionParameters(
 export function isWallpaperCategoryId(
   value: string,
 ): value is WallpaperCategoryId {
-  return WALLPAPER_CATEGORIES.some(
-    (category) => category.id === value,
-  );
+  return WALLPAPER_CATEGORIES.some((category) => category.id === value);
 }
 
-
-function getCategoryCount(
-  categoryId: WallpaperCategoryId,
-): number {
+function getCategoryCount(categoryId: WallpaperCategoryId): number {
   return CATEGORY_COUNTS[categoryId];
 }
-
 
 // ==========================================
 // 6. UNSPLASH API REQUEST
@@ -168,34 +138,17 @@ async function searchUnsplashPhotos(
 
   const perPage = getCategoryCount(categoryId);
 
-  const url = new URL(
-    `${UNSPLASH_API_BASE}/search/photos`,
-  );
+  const url = new URL(`${UNSPLASH_API_BASE}/search/photos`);
 
-  url.searchParams.set(
-    "query",
-    CATEGORY_SEARCH_TERMS[categoryId],
-  );
+  url.searchParams.set("query", CATEGORY_SEARCH_TERMS[categoryId]);
 
-  url.searchParams.set(
-    "orientation",
-    "landscape",
-  );
+  url.searchParams.set("orientation", "landscape");
 
-  url.searchParams.set(
-    "per_page",
-    String(perPage),
-  );
+  url.searchParams.set("per_page", String(perPage));
 
-  url.searchParams.set(
-    "page",
-    "1",
-  );
+  url.searchParams.set("page", "1");
 
-  url.searchParams.set(
-    "content_filter",
-    "high",
-  );
+  url.searchParams.set("content_filter", "high");
 
   const response = await fetch(url.toString(), {
     method: "GET",
@@ -229,8 +182,7 @@ async function searchUnsplashPhotos(
     );
   }
 
-  const result =
-    (await response.json()) as UnsplashSearchResponse;
+  const result = (await response.json()) as UnsplashSearchResponse;
 
   if (!Array.isArray(result.results)) {
     throw new UnsplashApiError(
@@ -241,7 +193,6 @@ async function searchUnsplashPhotos(
 
   return result.results;
 }
-
 
 // ==========================================
 // 7. MAP UNSPLASH PHOTO
@@ -282,18 +233,13 @@ function mapUnsplashPhoto(
 
     photographerName: photo.user.name,
 
-    photographerUrl: addAttributionParameters(
-      photo.user.links.html,
-    ),
+    photographerUrl: addAttributionParameters(photo.user.links.html),
 
-    unsplashPhotoUrl: addAttributionParameters(
-      photo.links.html,
-    ),
+    unsplashPhotoUrl: addAttributionParameters(photo.links.html),
 
     downloadLocation: photo.links.download_location,
   };
 }
-
 
 // ==========================================
 // 8. FETCH ONE CATEGORY
@@ -307,9 +253,7 @@ export async function getWallpapersByCategory(
   const requiredCount = getCategoryCount(categoryId);
 
   const uniquePhotos = [
-    ...new Map(
-      photos.map((photo) => [photo.id, photo]),
-    ).values(),
+    ...new Map(photos.map((photo) => [photo.id, photo])).values(),
   ];
 
   if (uniquePhotos.length < requiredCount) {
@@ -321,19 +265,14 @@ export async function getWallpapersByCategory(
 
   return uniquePhotos
     .slice(0, requiredCount)
-    .map((photo) =>
-      mapUnsplashPhoto(photo, categoryId),
-    );
+    .map((photo) => mapUnsplashPhoto(photo, categoryId));
 }
-
 
 // ==========================================
 // 9. FETCH COMPLETE GALLERY
 // ==========================================
 
-export async function getWallpaperGallery(): Promise<
-  WallpaperRecord[]
-> {
+export async function getWallpaperGallery(): Promise<WallpaperRecord[]> {
   const categoryResults = await Promise.all(
     WALLPAPER_CATEGORIES.map((category) =>
       getWallpapersByCategory(category.id),
@@ -344,10 +283,7 @@ export async function getWallpaperGallery(): Promise<
 
   const uniqueWallpapers = [
     ...new Map(
-      wallpapers.map((wallpaper) => [
-        wallpaper.id,
-        wallpaper,
-      ]),
+      wallpapers.map((wallpaper) => [wallpaper.id, wallpaper]),
     ).values(),
   ];
 
@@ -360,7 +296,6 @@ export async function getWallpaperGallery(): Promise<
 
   return uniqueWallpapers;
 }
-
 
 // ==========================================
 // 10. DOWNLOAD TRACKING

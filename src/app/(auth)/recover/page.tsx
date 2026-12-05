@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -56,9 +55,7 @@ export default function RecoverPage() {
     };
   }, []);
 
-  async function handleRequestReset(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleRequestReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError(null);
@@ -76,20 +73,17 @@ export default function RecoverPage() {
     try {
       const supabase = createClient();
 
-      const appUrl =
-        process.env.NEXT_PUBLIC_APP_URL ||
-        window.location.origin;
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
 
       const redirectTo = new URL(
         "/auth/callback?next=/recover",
         appUrl,
       ).toString();
 
-      const { error: resetError } =
-        await supabase.auth.resetPasswordForEmail(
-          cleanEmail,
-          { redirectTo },
-        );
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+        cleanEmail,
+        { redirectTo },
+      );
 
       if (resetError) {
         throw resetError;
@@ -99,26 +93,20 @@ export default function RecoverPage() {
         "If an account exists for this email, a password reset link will be sent. Please check your inbox.",
       );
     } catch {
-      setError(
-        "We couldn't send the reset email. Please try again later.",
-      );
+      setError("We couldn't send the reset email. Please try again later.");
     } finally {
       setLoading(false);
     }
   }
 
-  async function handleUpdatePassword(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleUpdatePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError(null);
     setMessage(null);
 
     if (password.length < 8) {
-      setError(
-        "Your new password must contain at least 8 characters.",
-      );
+      setError("Your new password must contain at least 8 characters.");
       return;
     }
 
@@ -132,8 +120,9 @@ export default function RecoverPage() {
     try {
       const supabase = createClient();
 
-      const { error: updateError } =
-        await supabase.auth.updateUser({ password });
+      const { error: updateError } = await supabase.auth.updateUser({
+        password,
+      });
 
       if (updateError) {
         throw updateError;
@@ -170,17 +159,11 @@ export default function RecoverPage() {
     <div className="space-y-7">
       <div className="space-y-2 text-center">
         <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          {mode === "request" ? (
-            <Mail size={30} />
-          ) : (
-            <CheckCircle2 size={30} />
-          )}
+          {mode === "request" ? <Mail size={30} /> : <CheckCircle2 size={30} />}
         </div>
 
         <h1 className="text-2xl font-bold tracking-tight">
-          {mode === "request"
-            ? "Reset your password"
-            : "Create a new password"}
+          {mode === "request" ? "Reset your password" : "Create a new password"}
         </h1>
 
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -205,24 +188,15 @@ export default function RecoverPage() {
           role="status"
           className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-foreground"
         >
-          <CheckCircle2
-            size={18}
-            className="mt-0.5 shrink-0 text-primary"
-          />
+          <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-primary" />
           <p>{message}</p>
         </div>
       )}
 
       {mode === "request" ? (
-        <form
-          onSubmit={handleRequestReset}
-          className="space-y-4"
-        >
+        <form onSubmit={handleRequestReset} className="space-y-4">
           <div className="space-y-2">
-            <label
-              htmlFor="email"
-              className="text-sm font-medium"
-            >
+            <label htmlFor="email" className="text-sm font-medium">
               Email address
             </label>
 
@@ -233,9 +207,7 @@ export default function RecoverPage() {
               autoComplete="email"
               required
               value={email}
-              onChange={(event) =>
-                setEmail(event.target.value)
-              }
+              onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
               disabled={loading}
               className="w-full rounded-xl border border-input bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
@@ -258,15 +230,9 @@ export default function RecoverPage() {
           </button>
         </form>
       ) : (
-        <form
-          onSubmit={handleUpdatePassword}
-          className="space-y-4"
-        >
+        <form onSubmit={handleUpdatePassword} className="space-y-4">
           <div className="space-y-2">
-            <label
-              htmlFor="password"
-              className="text-sm font-medium"
-            >
+            <label htmlFor="password" className="text-sm font-medium">
               New password
             </label>
 
@@ -278,9 +244,7 @@ export default function RecoverPage() {
               minLength={8}
               required
               value={password}
-              onChange={(event) =>
-                setPassword(event.target.value)
-              }
+              onChange={(event) => setPassword(event.target.value)}
               placeholder="At least 8 characters"
               disabled={loading}
               className="w-full rounded-xl border border-input bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
@@ -288,10 +252,7 @@ export default function RecoverPage() {
           </div>
 
           <div className="space-y-2">
-            <label
-              htmlFor="confirmPassword"
-              className="text-sm font-medium"
-            >
+            <label htmlFor="confirmPassword" className="text-sm font-medium">
               Confirm new password
             </label>
 
@@ -303,9 +264,7 @@ export default function RecoverPage() {
               minLength={8}
               required
               value={confirmPassword}
-              onChange={(event) =>
-                setConfirmPassword(event.target.value)
-              }
+              onChange={(event) => setConfirmPassword(event.target.value)}
               placeholder="Enter your password again"
               disabled={loading}
               className="w-full rounded-xl border border-input bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"

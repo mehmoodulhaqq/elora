@@ -1,4 +1,3 @@
-
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -14,9 +13,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!supabaseUrl || !supabasePublishableKey) {
-    throw new Error(
-      "Supabase environment variables are missing.",
-    );
+    throw new Error("Supabase environment variables are missing.");
   }
 
   const supabase = createServerClient<Database>(
@@ -41,11 +38,7 @@ export async function proxy(request: NextRequest) {
 
           // Send refreshed cookies to the browser.
           cookiesToSet.forEach(({ name, value, options }) => {
-            supabaseResponse.cookies.set(
-              name,
-              value,
-              options,
-            );
+            supabaseResponse.cookies.set(name, value, options);
           });
 
           // Preserve headers returned by Supabase.

@@ -1,11 +1,6 @@
 import Link from "next/link";
 
-import {
-  ArrowRight,
-  MessageCircle,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { ArrowRight, MessageCircle, ShieldCheck, Users } from "lucide-react";
 
 export default function WelcomePage() {
   return (
@@ -22,8 +17,8 @@ export default function WelcomePage() {
           </h1>
 
           <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted-foreground sm:text-base">
-            A place to connect, communicate and share moments
-            with the people who matter.
+            A place to connect, communicate and share moments with the people
+            who matter.
           </p>
         </div>
       </div>
@@ -36,9 +31,7 @@ export default function WelcomePage() {
           </div>
 
           <div>
-            <p className="text-sm font-semibold">
-              Stay connected
-            </p>
+            <p className="text-sm font-semibold">Stay connected</p>
 
             <p className="text-xs text-muted-foreground">
               Chat with friends and create groups.
@@ -54,9 +47,7 @@ export default function WelcomePage() {
           </div>
 
           <div>
-            <p className="text-sm font-semibold">
-              Your account, your space
-            </p>
+            <p className="text-sm font-semibold">Your account, your space</p>
 
             <p className="text-xs text-muted-foreground">
               Personalize your experience and preferences.
@@ -84,8 +75,8 @@ export default function WelcomePage() {
       </div>
 
       <p className="text-center text-xs leading-relaxed text-muted-foreground">
-        By continuing, you agree to use Elora responsibly and
-        respect the privacy of other users.
+        By continuing, you agree to use Elora responsibly and respect the
+        privacy of other users.
       </p>
     </div>
   );

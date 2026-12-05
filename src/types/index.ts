@@ -1,11 +1,9 @@
-
 /* ==========================================
    ELORA — SHARED APPLICATION TYPES
    File #22
    ========================================== */
 
 import type { ThemeId } from "@/lib/appearance";
-
 
 // ==========================================
 // 1. JSON TYPE
@@ -19,22 +17,16 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
-
 // ==========================================
 // 2. DATABASE TABLE TYPE HELPER
 // ==========================================
 
-type Table<
-  Row,
-  Insert = Partial<Row>,
-  Update = Partial<Row>,
-> = {
+type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
   Update: Update;
   Relationships: [];
 };
-
 
 // ==========================================
 // 3. SHARED ENUMS / UNIONS
@@ -45,26 +37,14 @@ export type ConversationType = "direct" | "group";
 export type ConversationRole = "owner" | "admin" | "member";
 
 export type MessageType =
-  | "text"
-  | "image"
-  | "video"
-  | "audio"
-  | "file"
-  | "system"
-  | "ai";
+  "text" | "image" | "video" | "audio" | "file" | "system" | "ai";
 
 export type FriendRequestStatus =
-  | "pending"
-  | "accepted"
-  | "rejected"
-  | "cancelled";
+  "pending" | "accepted" | "rejected" | "cancelled";
 
 export type StoryType = "text" | "image" | "video";
 
-export type StoryAudience =
-  | "everyone"
-  | "friends"
-  | "close_friends";
+export type StoryAudience = "everyone" | "friends" | "close_friends";
 
 export type CallType = "audio" | "video";
 
@@ -85,7 +65,6 @@ export type NotificationType =
   | "group_invite"
   | "story";
 
-
 // ==========================================
 // 4. DATABASE ROW TYPES
 // ==========================================
@@ -101,7 +80,6 @@ export type Profile = {
   updated_at: string;
 };
 
-
 export type UserPreferences = {
   user_id: string;
   theme_id: string | null;
@@ -115,13 +93,11 @@ export type UserPreferences = {
   updated_at: string;
 };
 
-
 export type UserBlock = {
   blocker_id: string;
   blocked_id: string;
   created_at: string;
 };
-
 
 export type FriendRequest = {
   id: string;
@@ -132,13 +108,11 @@ export type FriendRequest = {
   updated_at: string;
 };
 
-
 export type Friendship = {
   user_low: string;
   user_high: string;
   created_at: string;
 };
-
 
 export type Conversation = {
   id: string;
@@ -152,7 +126,6 @@ export type Conversation = {
   updated_at: string;
 };
 
-
 export type ConversationMember = {
   conversation_id: string;
   user_id: string;
@@ -163,7 +136,6 @@ export type ConversationMember = {
   pinned_at: string | null;
   muted_until: string | null;
 };
-
 
 export type ConversationSettings = {
   conversation_id: string;
@@ -179,7 +151,6 @@ export type ConversationSettings = {
   updated_at: string;
 };
 
-
 export type Message = {
   id: string;
   conversation_id: string;
@@ -194,7 +165,6 @@ export type Message = {
   updated_at: string;
 };
 
-
 export type MessageAttachment = {
   id: string;
   message_id: string;
@@ -206,14 +176,12 @@ export type MessageAttachment = {
   created_at: string;
 };
 
-
 export type MessageReceipt = {
   message_id: string;
   user_id: string;
   delivered_at: string | null;
   read_at: string | null;
 };
-
 
 export type MessageReaction = {
   id: string;
@@ -222,7 +190,6 @@ export type MessageReaction = {
   emoji: string;
   created_at: string;
 };
-
 
 export type Story = {
   id: string;
@@ -235,13 +202,11 @@ export type Story = {
   expires_at: string;
 };
 
-
 export type StoryView = {
   story_id: string;
   viewer_id: string;
   viewed_at: string;
 };
-
 
 export type AppNotificationRecord = {
   id: string;
@@ -256,7 +221,6 @@ export type AppNotificationRecord = {
   created_at: string;
 };
 
-
 export type Call = {
   id: string;
   conversation_id: string | null;
@@ -268,14 +232,12 @@ export type Call = {
   created_at: string;
 };
 
-
 export type CallParticipant = {
   call_id: string;
   user_id: string;
   joined_at: string | null;
   left_at: string | null;
 };
-
 
 export type PushSubscription = {
   id: string;
@@ -286,7 +248,6 @@ export type PushSubscription = {
   created_at: string;
   updated_at: string;
 };
-
 
 // ==========================================
 // 5. SUPABASE DATABASE TYPE
@@ -325,7 +286,6 @@ export type Database = {
   };
 };
 
-
 // ==========================================
 // 6. COMMON APPLICATION TYPES
 // ==========================================
@@ -338,12 +298,10 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-
 export interface PaginationParams {
   limit: number;
   cursor?: string | null;
 }
-
 
 export interface PaginatedResult<T> {
   items: T[];
@@ -351,13 +309,11 @@ export interface PaginatedResult<T> {
   hasMore: boolean;
 }
 
-
 export interface ActionResult<T = undefined> {
   success: boolean;
   data?: T;
   error?: string;
 }
-
 
 export interface UserSummary {
   id: string;
@@ -365,7 +321,6 @@ export interface UserSummary {
   displayName: string;
   avatarPath: string | null;
 }
-
 
 export interface ConversationSummary {
   id: string;
@@ -375,7 +330,6 @@ export interface ConversationSummary {
   lastMessageAt: string | null;
   unreadCount: number;
 }
-
 
 export interface MessageSummary {
   id: string;
@@ -387,7 +341,6 @@ export interface MessageSummary {
   editedAt: string | null;
   deletedAt: string | null;
 }
-
 
 // ==========================================
 // 7. APPEARANCE TYPE RE-EXPORT

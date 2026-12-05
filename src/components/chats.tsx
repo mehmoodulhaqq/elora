@@ -9,14 +9,7 @@ import { useMemo, useState } from "react";
 
 import Link from "next/link";
 
-import {
-  MessageCircle,
-  Search,
-  Users,
-  Inbox,
-  Pin,
-} from "lucide-react";
-
+import { MessageCircle, Search, Users, Pin } from "lucide-react";
 
 // ==========================================
 // 1. TYPES
@@ -42,7 +35,6 @@ interface ChatsProps {
   conversations: ChatListItem[];
 }
 
-
 // ==========================================
 // 2. HELPERS
 // ==========================================
@@ -61,10 +53,7 @@ function getInitials(name: string): string {
     .toUpperCase();
 }
 
-
-function formatChatTime(
-  value: string | null,
-): string {
+function formatChatTime(value: string | null): string {
   if (!value) {
     return "";
   }
@@ -77,14 +66,12 @@ function formatChatTime(
 
   const now = new Date();
 
-  const isToday =
-    date.toDateString() === now.toDateString();
+  const isToday = date.toDateString() === now.toDateString();
 
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
 
-  const isYesterday =
-    date.toDateString() === yesterday.toDateString();
+  const isYesterday = date.toDateString() === yesterday.toDateString();
 
   if (isToday) {
     return new Intl.DateTimeFormat(undefined, {
@@ -111,7 +98,6 @@ function formatChatTime(
   }).format(date);
 }
 
-
 // ==========================================
 // 3. AVATAR
 // ==========================================
@@ -131,11 +117,7 @@ function ChatAvatar({
         // A normal img is intentional here because these are
         // private Supabase signed URLs, not static local assets.
         // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={imageUrl}
-          alt=""
-          className="size-full object-cover"
-        />
+        <img src={imageUrl} alt="" className="size-full object-cover" />
       ) : group ? (
         <Users size={21} />
       ) : (
@@ -145,16 +127,11 @@ function ChatAvatar({
   );
 }
 
-
 // ==========================================
 // 4. CHAT ROW
 // ==========================================
 
-function ChatRow({
-  conversation,
-}: {
-  conversation: ChatListItem;
-}) {
+function ChatRow({ conversation }: { conversation: ChatListItem }) {
   const hasUnread = conversation.unreadCount > 0;
 
   return (
@@ -194,9 +171,7 @@ function ChatRow({
           <span
             className={[
               "shrink-0 text-[11px]",
-              hasUnread
-                ? "font-medium text-primary"
-                : "text-muted-foreground",
+              hasUnread ? "font-medium text-primary" : "text-muted-foreground",
             ].join(" ")}
           >
             {formatChatTime(conversation.lastMessageAt)}
@@ -217,9 +192,7 @@ function ChatRow({
 
           {hasUnread && (
             <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-              {conversation.unreadCount > 99
-                ? "99+"
-                : conversation.unreadCount}
+              {conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}
             </span>
           )}
         </div>
@@ -227,7 +200,6 @@ function ChatRow({
     </Link>
   );
 }
-
 
 // ==========================================
 // 5. EMPTY STATE
@@ -246,9 +218,7 @@ function EmptyState({
         <MessageCircle size={25} />
       </div>
 
-      <h3 className="mt-5 font-semibold text-foreground">
-        {title}
-      </h3>
+      <h3 className="mt-5 font-semibold text-foreground">{title}</h3>
 
       <p className="mt-2 max-w-xs text-sm text-muted-foreground">
         {description}
@@ -257,50 +227,35 @@ function EmptyState({
   );
 }
 
-
 // ==========================================
 // 6. CHATS
 // ==========================================
 
-export default function Chats({
-  currentUserId,
-  conversations,
-}: ChatsProps) {
+export default function Chats({ currentUserId, conversations }: ChatsProps) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ChatFilter>("all");
 
   const filteredConversations = useMemo(() => {
-    const normalizedSearch = search
-      .trim()
-      .toLowerCase();
+    const normalizedSearch = search.trim().toLowerCase();
 
     return conversations.filter((conversation) => {
       const matchesSearch =
         !normalizedSearch ||
-        conversation.title
-          .toLowerCase()
-          .includes(normalizedSearch) ||
-        conversation.username
-          ?.toLowerCase()
-          .includes(normalizedSearch) ||
-        conversation.lastMessage
-          .toLowerCase()
-          .includes(normalizedSearch);
+        conversation.title.toLowerCase().includes(normalizedSearch) ||
+        conversation.username?.toLowerCase().includes(normalizedSearch) ||
+        conversation.lastMessage.toLowerCase().includes(normalizedSearch);
 
       const matchesFilter =
         filter === "all" ||
-        (filter === "unread" &&
-          conversation.unreadCount > 0) ||
-        (filter === "groups" &&
-          conversation.type === "group");
+        (filter === "unread" && conversation.unreadCount > 0) ||
+        (filter === "groups" && conversation.type === "group");
 
       return matchesSearch && matchesFilter;
     });
   }, [conversations, filter, search]);
 
   const unreadTotal = conversations.reduce(
-    (total, conversation) =>
-      total + conversation.unreadCount,
+    (total, conversation) => total + conversation.unreadCount,
     0,
   );
 
@@ -319,9 +274,7 @@ export default function Chats({
 
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Chats
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight">Chats</h1>
 
           <p className="mt-1 text-sm text-muted-foreground">
             Your conversations in one place
@@ -332,7 +285,6 @@ export default function Chats({
           <MessageCircle size={21} />
         </div>
       </div>
-
 
       {/* Search */}
 
@@ -351,7 +303,6 @@ export default function Chats({
           className="h-12 w-full rounded-xl border border-input bg-surface pl-11 pr-4 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/20"
         />
       </div>
-
 
       {/* Filters */}
 
@@ -383,7 +334,6 @@ export default function Chats({
         })}
       </div>
 
-
       {/* Conversation list */}
 
       <div className="mt-6">
@@ -400,10 +350,7 @@ export default function Chats({
         {filteredConversations.length > 0 ? (
           <div className="app-surface divide-y divide-border p-2">
             {filteredConversations.map((conversation) => (
-              <ChatRow
-                key={conversation.id}
-                conversation={conversation}
-              />
+              <ChatRow key={conversation.id} conversation={conversation} />
             ))}
           </div>
         ) : conversations.length === 0 ? (
@@ -424,9 +371,7 @@ export default function Chats({
       </div>
 
       {/* Kept available for future chat-specific features. */}
-      <span className="sr-only">
-        Current account: {currentUserId}
-      </span>
+      <span className="sr-only">Current account: {currentUserId}</span>
     </section>
   );
 }

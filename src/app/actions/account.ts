@@ -1,4 +1,3 @@
-
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -35,10 +34,7 @@ export async function completeOnboarding(
     };
   }
 
-  const displayName = normalizePlainText(
-    input.displayName,
-    40,
-  );
+  const displayName = normalizePlainText(input.displayName, 40);
 
   const username = normalizeUsername(input.username);
 
@@ -74,10 +70,7 @@ export async function completeOnboarding(
 
     // Check whether another account already uses this username.
 
-    const {
-      data: existingProfile,
-      error: lookupError,
-    } = await supabase
+    const { data: existingProfile, error: lookupError } = await supabase
       .from("profiles")
       .select("id")
       .eq("username", username)
@@ -100,10 +93,7 @@ export async function completeOnboarding(
 
     // Update the profile created by the database signup trigger.
 
-    const {
-      data: updatedProfile,
-      error: saveError,
-    } = await supabase
+    const { data: updatedProfile, error: saveError } = await supabase
       .from("profiles")
       .update({
         display_name: displayName,

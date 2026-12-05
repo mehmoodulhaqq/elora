@@ -9,13 +9,9 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 
-import {
-  isValidUuid,
-  normalizePlainText,
-} from "@/lib/security";
+import { isValidUuid, normalizePlainText } from "@/lib/security";
 
 import type { ActionResult, MessageSummary } from "@/types";
-
 
 // ==========================================
 // 1. SEND TEXT MESSAGE
@@ -52,7 +48,6 @@ export async function sendMessageAction(
     };
   }
 
-
   // ----------------------------------------
   // Authenticate user
   // ----------------------------------------
@@ -71,15 +66,11 @@ export async function sendMessageAction(
     };
   }
 
-
   // ----------------------------------------
   // Verify conversation membership
   // ----------------------------------------
 
-  const {
-    data: membership,
-    error: membershipError,
-  } = await supabase
+  const { data: membership, error: membershipError } = await supabase
     .from("conversation_members")
     .select("conversation_id")
     .eq("conversation_id", conversationId)
@@ -93,15 +84,11 @@ export async function sendMessageAction(
     };
   }
 
-
   // ----------------------------------------
   // Insert message
   // ----------------------------------------
 
-  const {
-    data: message,
-    error: insertError,
-  } = await supabase
+  const { data: message, error: insertError } = await supabase
     .from("messages")
     .insert({
       conversation_id: conversationId,
@@ -123,14 +110,12 @@ export async function sendMessageAction(
     };
   }
 
-
   // ----------------------------------------
   // Revalidate affected pages
   // ----------------------------------------
 
   revalidatePath("/chats");
   revalidatePath(`/chats/${conversationId}`);
-
 
   // ----------------------------------------
   // Return normalized result
@@ -151,7 +136,6 @@ export async function sendMessageAction(
   };
 }
 
-
 // ==========================================
 // 2. MARK CONVERSATION AS READ
 // ==========================================
@@ -169,7 +153,6 @@ export async function markConversationReadAction(
       error: "The conversation ID is invalid.",
     };
   }
-
 
   // ----------------------------------------
   // Authenticate user
@@ -189,15 +172,11 @@ export async function markConversationReadAction(
     };
   }
 
-
   // ----------------------------------------
   // Update the current user's membership
   // ----------------------------------------
 
-  const {
-    data: updatedMembership,
-    error: updateError,
-  } = await supabase
+  const { data: updatedMembership, error: updateError } = await supabase
     .from("conversation_members")
     .update({
       last_read_at: new Date().toISOString(),
@@ -215,7 +194,6 @@ export async function markConversationReadAction(
       error: "The conversation could not be marked as read.",
     };
   }
-
 
   // ----------------------------------------
   // Revalidate chat list

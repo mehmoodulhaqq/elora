@@ -1,9 +1,7 @@
-
 /* ==========================================
    ELORA — SECURITY UTILITIES
    File #24
    ========================================== */
-
 
 // ==========================================
 // 1. SECURITY CONSTANTS
@@ -20,7 +18,6 @@ export const SECURITY_LIMITS = {
   maxRedirectPathLength: 2048,
 } as const;
 
-
 // ==========================================
 // 2. UUID VALIDATION
 // ==========================================
@@ -28,21 +25,15 @@ export const SECURITY_LIMITS = {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export function isValidUuid(
-  value: string,
-): boolean {
+export function isValidUuid(value: string): boolean {
   return UUID_REGEX.test(value);
 }
 
-export function assertValidUuid(
-  value: string,
-  fieldName = "ID",
-): void {
+export function assertValidUuid(value: string, fieldName = "ID"): void {
   if (!isValidUuid(value)) {
     throw new Error(`${fieldName} is invalid.`);
   }
 }
-
 
 // ==========================================
 // 3. USERNAME VALIDATION
@@ -50,18 +41,11 @@ export function assertValidUuid(
 
 const USERNAME_REGEX = /^[a-z0-9_]+$/;
 
-export function normalizeUsername(
-  value: string,
-): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/^@+/, "");
+export function normalizeUsername(value: string): string {
+  return value.trim().toLowerCase().replace(/^@+/, "");
 }
 
-export function isValidUsername(
-  value: string,
-): boolean {
+export function isValidUsername(value: string): boolean {
   const username = normalizeUsername(value);
 
   return (
@@ -71,19 +55,15 @@ export function isValidUsername(
   );
 }
 
-
 // ==========================================
 // 4. PLAIN TEXT NORMALIZATION
 // ==========================================
 
 export function normalizePlainText(
   value: string,
-  maxLength = SECURITY_LIMITS.defaultTextMaxLength,
+  maxLength: number = SECURITY_LIMITS.defaultTextMaxLength,
 ): string {
-  const safeMaxLength = Math.max(
-    0,
-    Math.floor(maxLength),
-  );
+  const safeMaxLength = Math.max(0, Math.floor(maxLength));
 
   return value
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
@@ -91,18 +71,12 @@ export function normalizePlainText(
     .slice(0, safeMaxLength);
 }
 
-
 // ==========================================
 // 5. FILENAME NORMALIZATION
 // ==========================================
 
-export function normalizeFileName(
-  fileName: string,
-): string {
-  const lastPathSegment = fileName
-    .replace(/\\/g, "/")
-    .split("/")
-    .pop() ?? "";
+export function normalizeFileName(fileName: string): string {
+  const lastPathSegment = fileName.replace(/\\/g, "/").split("/").pop() ?? "";
 
   return lastPathSegment
     .normalize("NFKC")
@@ -112,7 +86,6 @@ export function normalizeFileName(
     .replace(/^\.+/, "")
     .slice(0, 120);
 }
-
 
 // ==========================================
 // 6. MIME TYPE / EXTENSION MAP
@@ -144,12 +117,10 @@ const MIME_EXTENSIONS: Readonly<Record<string, string>> = {
 
   "application/vnd.ms-excel": "xls",
 
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
-    "xlsx",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
 
   "text/plain": "txt",
 };
-
 
 // ==========================================
 // 7. MIME TYPE VALIDATION
@@ -159,19 +130,12 @@ export function isAllowedMimeType(
   mimeType: string,
   allowedMimeTypes: readonly string[],
 ): boolean {
-  return allowedMimeTypes.includes(
-    mimeType.trim().toLowerCase(),
-  );
+  return allowedMimeTypes.includes(mimeType.trim().toLowerCase());
 }
 
-export function getFileExtensionFromMimeType(
-  mimeType: string,
-): string | null {
-  return MIME_EXTENSIONS[
-    mimeType.trim().toLowerCase()
-  ] ?? null;
+export function getFileExtensionFromMimeType(mimeType: string): string | null {
+  return MIME_EXTENSIONS[mimeType.trim().toLowerCase()] ?? null;
 }
-
 
 // ==========================================
 // 8. UPLOAD VALIDATION
@@ -214,10 +178,7 @@ export function validateUploadFile(
     };
   }
 
-  if (
-    !Number.isFinite(policy.maxBytes) ||
-    policy.maxBytes <= 0
-  ) {
+  if (!Number.isFinite(policy.maxBytes) || policy.maxBytes <= 0) {
     return {
       valid: false,
       error: "The upload size limit is not configured.",
@@ -233,12 +194,7 @@ export function validateUploadFile(
     };
   }
 
-  if (
-    !isAllowedMimeType(
-      file.type,
-      policy.allowedMimeTypes,
-    )
-  ) {
+  if (!isAllowedMimeType(file.type, policy.allowedMimeTypes)) {
     return {
       valid: false,
       error: "This file type is not supported.",
@@ -246,9 +202,7 @@ export function validateUploadFile(
     };
   }
 
-  const extension = getFileExtensionFromMimeType(
-    file.type,
-  );
+  const extension = getFileExtensionFromMimeType(file.type);
 
   if (!extension) {
     return {
@@ -265,14 +219,11 @@ export function validateUploadFile(
   };
 }
 
-
 // ==========================================
 // 9. STORAGE PATH VALIDATION
 // ==========================================
 
-export function isSafeStoragePath(
-  path: string,
-): boolean {
+export function isSafeStoragePath(path: string): boolean {
   if (
     !path ||
     path.length > SECURITY_LIMITS.storagePathMaxLength ||
@@ -285,19 +236,20 @@ export function isSafeStoragePath(
 
   const segments = path.split("/");
 
-  if (segments.some(
-    (segment) =>
-      !segment ||
-      segment === "." ||
-      segment === ".." ||
-      !/^[a-zA-Z0-9._-]+$/.test(segment),
-  )) {
+  if (
+    segments.some(
+      (segment) =>
+        !segment ||
+        segment === "." ||
+        segment === ".." ||
+        !/^[a-zA-Z0-9._-]+$/.test(segment),
+    )
+  ) {
     return false;
   }
 
   return true;
 }
-
 
 // ==========================================
 // 10. USER STORAGE PATH GENERATION
@@ -309,9 +261,7 @@ export function createUserStoragePath(
 ): string {
   assertValidUuid(userId, "User ID");
 
-  const extension = getFileExtensionFromMimeType(
-    file.type,
-  );
+  const extension = getFileExtensionFromMimeType(file.type);
 
   if (!extension) {
     throw new Error("Unsupported file type.");
@@ -326,14 +276,11 @@ export function createUserStoragePath(
   return path;
 }
 
-
 // ==========================================
 // 11. SAFE REDIRECT VALIDATION
 // ==========================================
 
-export function isSafeRedirectPath(
-  value: string,
-): boolean {
+export function isSafeRedirectPath(value: string): boolean {
   if (
     !value ||
     value.length > SECURITY_LIMITS.maxRedirectPathLength ||

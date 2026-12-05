@@ -1,4 +1,3 @@
-
 /* ==========================================
    ELORA — APPEARANCE SYSTEM
    File #14
@@ -11,7 +10,6 @@
   Actual color values are maintained in globals.css.
   This file does not duplicate the CSS design tokens.
 */
-
 
 // ==========================================
 // 1. THEME TYPES
@@ -32,7 +30,6 @@ export interface ThemeDefinition {
   description: string;
   mode: "light" | "dark";
 }
-
 
 // ==========================================
 // 2. GLOBAL THEME CONFIGURATION
@@ -88,7 +85,6 @@ export const THEMES: readonly ThemeDefinition[] = [
   },
 ] as const;
 
-
 /*
   Technical fallback only.
 
@@ -96,7 +92,6 @@ export const THEMES: readonly ThemeDefinition[] = [
 */
 
 export const FALLBACK_THEME_ID: ThemeId = "default";
-
 
 // ==========================================
 // 3. THEME HELPERS
@@ -108,13 +103,9 @@ export function getThemeDefinition(
   return THEMES.find((theme) => theme.id === themeId);
 }
 
-
-export function isKnownThemeId(
-  themeId: string,
-): themeId is ThemeId {
+export function isKnownThemeId(themeId: string): themeId is ThemeId {
   return THEMES.some((theme) => theme.id === themeId);
 }
-
 
 export function getThemeOrFallback(
   themeId: string | null | undefined,
@@ -126,19 +117,12 @@ export function getThemeOrFallback(
   return FALLBACK_THEME_ID;
 }
 
-
 // ==========================================
 // 4. WALLPAPER CATEGORY TYPES
 // ==========================================
 
 export type WallpaperCategoryId =
-  | "nature"
-  | "textures"
-  | "minimal"
-  | "abstract"
-  | "architecture"
-  | "space";
-
+  "nature" | "textures" | "minimal" | "abstract" | "architecture" | "space";
 
 export interface WallpaperCategory {
   id: WallpaperCategoryId;
@@ -146,7 +130,6 @@ export interface WallpaperCategory {
   description: string;
   imageCount: number;
 }
-
 
 // ==========================================
 // 5. WALLPAPER GALLERY CONFIGURATION
@@ -163,7 +146,6 @@ export interface WallpaperCategory {
 */
 
 export const TOTAL_WALLPAPER_COUNT = 30;
-
 
 export const WALLPAPER_CATEGORIES: readonly WallpaperCategory[] = [
   {
@@ -204,15 +186,11 @@ export const WALLPAPER_CATEGORIES: readonly WallpaperCategory[] = [
   },
 ] as const;
 
-
 export function getWallpaperCategory(
   categoryId: WallpaperCategoryId,
 ): WallpaperCategory | undefined {
-  return WALLPAPER_CATEGORIES.find(
-    (category) => category.id === categoryId,
-  );
+  return WALLPAPER_CATEGORIES.find((category) => category.id === categoryId);
 }
-
 
 // ==========================================
 // 6. WALLPAPER TYPES
@@ -233,7 +211,6 @@ export interface Wallpaper {
   unsplashPhotoUrl: string;
 }
 
-
 // ==========================================
 // 7. GLOBAL APPEARANCE PREFERENCES
 // ==========================================
@@ -250,13 +227,11 @@ export interface AppearancePreferences {
   animationsEnabled: boolean;
 }
 
-
 export const DEFAULT_APPEARANCE_PREFERENCES: AppearancePreferences = {
   globalThemeId: null,
   reducedMotion: false,
   animationsEnabled: true,
 };
-
 
 // ==========================================
 // 8. PER-CONVERSATION APPEARANCE
@@ -279,7 +254,6 @@ export interface ConversationAppearance {
   customIncomingBubbleColor: string | null;
 }
 
-
 export const DEFAULT_CONVERSATION_APPEARANCE: ConversationAppearance = {
   wallpaperId: null,
 
@@ -289,7 +263,6 @@ export const DEFAULT_CONVERSATION_APPEARANCE: ConversationAppearance = {
 
   customIncomingBubbleColor: null,
 };
-
 
 // ==========================================
 // 9. APPEARANCE PREFERENCE HELPERS
@@ -307,24 +280,19 @@ export function normalizeAppearancePreferences(
   };
 }
 
-
 export function normalizeConversationAppearance(
   appearance?: Partial<ConversationAppearance> | null,
 ): ConversationAppearance {
   return {
     wallpaperId: appearance?.wallpaperId ?? null,
 
-    customBackgroundColor:
-      appearance?.customBackgroundColor ?? null,
+    customBackgroundColor: appearance?.customBackgroundColor ?? null,
 
-    customOutgoingBubbleColor:
-      appearance?.customOutgoingBubbleColor ?? null,
+    customOutgoingBubbleColor: appearance?.customOutgoingBubbleColor ?? null,
 
-    customIncomingBubbleColor:
-      appearance?.customIncomingBubbleColor ?? null,
+    customIncomingBubbleColor: appearance?.customIncomingBubbleColor ?? null,
   };
 }
-
 
 // ==========================================
 // 10. APPEARANCE CONSTANTS
@@ -337,10 +305,5 @@ export const APPEARANCE_LIMITS = {
 
   maxCustomWallpaperSizeMB: 10,
 
-  supportedWallpaperFormats: [
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-  ],
+  supportedWallpaperFormats: ["image/jpeg", "image/png", "image/webp"],
 } as const;
-

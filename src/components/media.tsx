@@ -1,4 +1,3 @@
-
 "use client";
 
 /* ==========================================
@@ -6,7 +5,7 @@
    File #16
    ========================================== */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Download,
   File,
@@ -19,16 +18,11 @@ import {
   Play,
 } from "lucide-react";
 
-
 // ==========================================
 // 1. MEDIA TYPES
 // ==========================================
 
-export type MediaKind =
-  | "image"
-  | "video"
-  | "audio"
-  | "file";
+export type MediaKind = "image" | "video" | "audio" | "file";
 
 export interface MediaAttachment {
   id: string;
@@ -46,7 +40,6 @@ interface MediaAttachmentProps {
   compact?: boolean;
   onOpen?: (attachment: MediaAttachment) => void;
 }
-
 
 // ==========================================
 // 2. HELPERS
@@ -72,7 +65,6 @@ function formatFileSize(bytes?: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
-
 function formatDuration(seconds?: number): string {
   if (seconds === undefined || !Number.isFinite(seconds)) {
     return "";
@@ -84,32 +76,27 @@ function formatDuration(seconds?: number): string {
   return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
+function getFileIcon(mimeType?: string): ReactNode {
+  if (!mimeType) return <File size={21} />;
 
-function getFileIcon(mimeType?: string) {
-  if (!mimeType) return File;
-
-  if (mimeType.startsWith("image/")) return FileImage;
-  if (mimeType.startsWith("video/")) return FileVideo;
-  if (mimeType.startsWith("audio/")) return FileAudio;
+  if (mimeType.startsWith("image/")) return <FileImage size={21} />;
+  if (mimeType.startsWith("video/")) return <FileVideo size={21} />;
+  if (mimeType.startsWith("audio/")) return <FileAudio size={21} />;
 
   if (
     mimeType.includes("pdf") ||
     mimeType.includes("document") ||
     mimeType.includes("text")
   ) {
-    return FileText;
+    return <FileText size={21} />;
   }
 
-  if (
-    mimeType.includes("zip") ||
-    mimeType.includes("compressed")
-  ) {
-    return FileArchive;
+  if (mimeType.includes("zip") || mimeType.includes("compressed")) {
+    return <FileArchive size={21} />;
   }
 
-  return File;
+  return <File size={21} />;
 }
-
 
 // ==========================================
 // 3. IMAGE ATTACHMENT
@@ -165,7 +152,6 @@ export function MediaImage({
   );
 }
 
-
 // ==========================================
 // 4. VIDEO ATTACHMENT
 // ==========================================
@@ -176,11 +162,7 @@ interface MediaVideoProps {
   className?: string;
 }
 
-export function MediaVideo({
-  src,
-  poster,
-  className = "",
-}: MediaVideoProps) {
+export function MediaVideo({ src, poster, className = "" }: MediaVideoProps) {
   return (
     <video
       src={src}
@@ -194,7 +176,6 @@ export function MediaVideo({
     </video>
   );
 }
-
 
 // ==========================================
 // 5. AUDIO ATTACHMENT
@@ -224,19 +205,13 @@ export function MediaAudio({
           {title}
         </p>
 
-        <audio
-          src={src}
-          controls
-          preload="metadata"
-          className="h-9 w-full"
-        >
+        <audio src={src} controls preload="metadata" className="h-9 w-full">
           Your browser does not support audio playback.
         </audio>
       </div>
     </div>
   );
 }
-
 
 // ==========================================
 // 6. FILE ATTACHMENT
@@ -247,16 +222,13 @@ interface MediaFileProps {
   compact?: boolean;
 }
 
-export function MediaFile({
-  attachment,
-  compact = false,
-}: MediaFileProps) {
-  const Icon = getFileIcon(attachment.mimeType);
+export function MediaFile({ attachment, compact = false }: MediaFileProps) {
+  const icon = getFileIcon(attachment.mimeType);
 
   return (
     <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface p-3">
       <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-        <Icon size={21} />
+        {icon}
       </div>
 
       <div className="min-w-0 flex-1">
@@ -267,9 +239,7 @@ export function MediaFile({
         {!compact && (
           <p className="mt-1 text-xs text-muted-foreground">
             {formatFileSize(attachment.size)}
-            {attachment.mimeType
-              ? ` · ${attachment.mimeType}`
-              : ""}
+            {attachment.mimeType ? ` · ${attachment.mimeType}` : ""}
           </p>
         )}
       </div>
@@ -287,7 +257,6 @@ export function MediaFile({
     </div>
   );
 }
-
 
 // ==========================================
 // 7. UNIVERSAL ATTACHMENT COMPONENT
@@ -319,26 +288,15 @@ export function MediaAttachmentView({
       );
 
     case "audio":
-      return (
-        <MediaAudio
-          src={attachment.url}
-          title={attachment.name}
-        />
-      );
+      return <MediaAudio src={attachment.url} title={attachment.name} />;
 
     case "file":
-      return (
-        <MediaFile
-          attachment={attachment}
-          compact={compact}
-        />
-      );
+      return <MediaFile attachment={attachment} compact={compact} />;
 
     default:
       return null;
   }
 }
-
 
 // ==========================================
 // 8. MEDIA ATTACHMENT GRID
@@ -349,10 +307,7 @@ interface MediaGalleryProps {
   onOpen?: (attachment: MediaAttachment) => void;
 }
 
-export function MediaGallery({
-  attachments,
-  onOpen,
-}: MediaGalleryProps) {
+export function MediaGallery({ attachments, onOpen }: MediaGalleryProps) {
   if (attachments.length === 0) {
     return null;
   }
@@ -380,7 +335,6 @@ export function MediaGallery({
     </div>
   );
 }
-
 
 // ==========================================
 // 9. MEDIA UTILITIES

@@ -1,4 +1,3 @@
-
 "use client";
 
 /* ==========================================
@@ -6,12 +5,7 @@
    File #17
    ========================================== */
 
-import {
-  useEffect,
-  useId,
-  useRef,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import {
   Bell,
@@ -23,12 +17,11 @@ import {
   UserPlus,
   Users,
   X,
-  Image,
+  Image as ImageIcon,
   AlertTriangle,
 } from "lucide-react";
 
 import { formatDistanceToNow } from "date-fns";
-
 
 // ==========================================
 // 1. NOTIFICATION TYPES
@@ -59,34 +52,32 @@ export interface AppNotification {
   href?: string;
 }
 
-
 // ==========================================
 // 2. NOTIFICATION ICONS
 // ==========================================
 
-function getNotificationIcon(category: NotificationCategory) {
+function getNotificationIcon(category: NotificationCategory): ReactNode {
   switch (category) {
     case "message":
-      return MessageCircle;
+      return <MessageCircle size={19} />;
 
     case "call":
     case "missed_call":
-      return Phone;
+      return <Phone size={19} />;
 
     case "friend_request":
-      return UserPlus;
+      return <UserPlus size={19} />;
 
     case "group_invite":
-      return Users;
+      return <Users size={19} />;
 
     case "story":
-      return Image;
+      return <ImageIcon size={19} />;
 
     default:
-      return Bell;
+      return <Bell size={19} />;
   }
 }
-
 
 // ==========================================
 // 3. NOTIFICATION TIME
@@ -104,7 +95,6 @@ function getRelativeTime(value: string): string {
   });
 }
 
-
 // ==========================================
 // 4. DIALOG PROPS
 // ==========================================
@@ -120,7 +110,6 @@ interface AppDialogProps {
   footer?: ReactNode;
   width?: "sm" | "md" | "lg";
 }
-
 
 // ==========================================
 // 5. REUSABLE APP DIALOG
@@ -142,8 +131,7 @@ export function AppDialog({
   useEffect(() => {
     if (!open) return;
 
-    const previousActiveElement =
-      document.activeElement as HTMLElement | null;
+    const previousActiveElement = document.activeElement as HTMLElement | null;
 
     panelRef.current?.focus();
 
@@ -173,10 +161,7 @@ export function AppDialog({
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
-      } else if (
-        !event.shiftKey &&
-        document.activeElement === last
-      ) {
+      } else if (!event.shiftKey && document.activeElement === last) {
         event.preventDefault();
         first.focus();
       }
@@ -218,10 +203,7 @@ export function AppDialog({
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2
-              id={titleId}
-              className="text-lg font-semibold text-foreground"
-            >
+            <h2 id={titleId} className="text-lg font-semibold text-foreground">
               {title}
             </h2>
 
@@ -256,7 +238,6 @@ export function AppDialog({
     </div>
   );
 }
-
 
 // ==========================================
 // 6. CONFIRMATION DIALOG
@@ -331,15 +312,14 @@ export function ConfirmDialog({
           />
 
           <p className="text-sm text-foreground">
-            This action may not be reversible. Review its
-            consequences before continuing.
+            This action may not be reversible. Review its consequences before
+            continuing.
           </p>
         </div>
       )}
     </AppDialog>
   );
 }
-
 
 // ==========================================
 // 7. NOTIFICATION CENTER PROPS
@@ -354,15 +334,12 @@ interface NotificationCenterProps {
 
   onClose: () => void;
 
-  onNotificationOpen: (
-    notification: AppNotification,
-  ) => void;
+  onNotificationOpen: (notification: AppNotification) => void;
 
   onMarkRead: (notificationId: string) => void;
 
   onMarkAllRead: () => void;
 }
-
 
 // ==========================================
 // 8. NOTIFICATION CARD
@@ -373,11 +350,8 @@ interface NotificationCardProps {
   onOpen: () => void;
 }
 
-function NotificationCard({
-  notification,
-  onOpen,
-}: NotificationCardProps) {
-  const Icon = getNotificationIcon(notification.category);
+function NotificationCard({ notification, onOpen }: NotificationCardProps) {
+  const icon = getNotificationIcon(notification.category);
   const unread = !notification.readAt;
 
   return (
@@ -395,17 +369,15 @@ function NotificationCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={notification.avatarUrl}
-            alt=""
+            alt={notification.title}
             className="size-full object-cover"
           />
+        ) : notification.avatarFallback ? (
+          <span className="text-sm font-semibold">
+            {notification.avatarFallback}
+          </span>
         ) : (
-          notification.avatarFallback ? (
-            <span className="text-sm font-semibold">
-              {notification.avatarFallback}
-            </span>
-          ) : (
-            <Icon size={19} />
-          )
+          icon
         )}
       </div>
 
@@ -435,7 +407,6 @@ function NotificationCard({
     </button>
   );
 }
-
 
 // ==========================================
 // 9. NOTIFICATION CENTER
@@ -529,7 +500,6 @@ export function NotificationCenter({
           </div>
         </div>
 
-
         {/* Notification list */}
 
         <div className="app-scrollbar min-h-0 flex-1 overflow-y-auto p-2">
@@ -553,13 +523,11 @@ export function NotificationCenter({
                 <Bell size={25} />
               </div>
 
-              <h3 className="font-semibold text-foreground">
-                All quiet here
-              </h3>
+              <h3 className="font-semibold text-foreground">All quiet here</h3>
 
               <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-                When you receive messages, calls or other
-                updates, they'll appear here.
+                When you receive messages, calls or other updates, they&apos;ll
+                appear here.
               </p>
             </div>
           ) : (

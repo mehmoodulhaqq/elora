@@ -1,4 +1,3 @@
-
 /* ==========================================
    ELORA — WALLPAPER API ROUTE
    File #44
@@ -15,41 +14,29 @@ import {
 
 import { getSafeErrorMessage } from "@/lib/validation-errors";
 
-
 // ==========================================
 // 1. RESPONSE HELPERS
 // ==========================================
 
-function jsonResponse(
-  body: unknown,
-  status = 200,
-): NextResponse {
-  return NextResponse.json(
-    body,
-    {
-      status,
-      headers: {
-        "Cache-Control":
-          status === 200
-            ? "public, max-age=300, stale-while-revalidate=3600"
-            : "no-store",
-      },
+function jsonResponse(body: unknown, status = 200): NextResponse {
+  return NextResponse.json(body, {
+    status,
+    headers: {
+      "Cache-Control":
+        status === 200
+          ? "public, max-age=300, stale-while-revalidate=3600"
+          : "no-store",
     },
-  );
+  });
 }
-
 
 // ==========================================
 // 2. GET WALLPAPERS
 // ==========================================
 
-export async function GET(
-  request: NextRequest,
-): Promise<NextResponse> {
+export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
-    const category = request.nextUrl.searchParams.get(
-      "category",
-    );
+    const category = request.nextUrl.searchParams.get("category");
 
     // ----------------------------------------
     // Return the complete wallpaper gallery
@@ -65,7 +52,6 @@ export async function GET(
       });
     }
 
-
     // ----------------------------------------
     // Validate requested category
     // ----------------------------------------
@@ -80,14 +66,11 @@ export async function GET(
       );
     }
 
-
     // ----------------------------------------
     // Return one category
     // ----------------------------------------
 
-    const wallpapers = await getWallpapersByCategory(
-      category,
-    );
+    const wallpapers = await getWallpapersByCategory(category);
 
     return jsonResponse({
       success: true,
@@ -96,10 +79,7 @@ export async function GET(
       wallpapers,
     });
   } catch (error) {
-    console.error(
-      "Wallpaper API request failed:",
-      error,
-    );
+    console.error("Wallpaper API request failed:", error);
 
     if (error instanceof UnsplashApiError) {
       return jsonResponse(

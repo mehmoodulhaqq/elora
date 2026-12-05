@@ -16,7 +16,6 @@ import type {
   PushSubscription,
 } from "@/types";
 
-
 // ==========================================
 // 1. TYPES
 // ==========================================
@@ -52,7 +51,6 @@ export interface PushDeliveryResult {
   failed: number;
 }
 
-
 // ==========================================
 // 2. LIMITS
 // ==========================================
@@ -65,25 +63,18 @@ const NOTIFICATION_LIMITS = {
   pushTag: 100,
 } as const;
 
-
 // ==========================================
 // 3. TEXT NORMALIZATION
 // ==========================================
 
-function normalizeText(
-  value: string,
-  maxLength: number,
-): string {
+function normalizeText(value: string, maxLength: number): string {
   return value
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
     .trim()
     .slice(0, maxLength);
 }
 
-
-function normalizeInternalHref(
-  href: string | undefined,
-): string {
+function normalizeInternalHref(href: string | undefined): string {
   if (!href) {
     return "/";
   }
@@ -102,7 +93,6 @@ function normalizeInternalHref(
   return value.slice(0, 2048);
 }
 
-
 // ==========================================
 // 4. CREATE IN-APP NOTIFICATION
 // ==========================================
@@ -111,16 +101,10 @@ export async function createNotification(
   client: NotificationClient,
   input: CreateNotificationInput,
 ): Promise<AppNotificationRecord> {
-  const title = normalizeText(
-    input.title,
-    NOTIFICATION_LIMITS.title,
-  );
+  const title = normalizeText(input.title, NOTIFICATION_LIMITS.title);
 
   const description = input.description
-    ? normalizeText(
-        input.description,
-        NOTIFICATION_LIMITS.description,
-      )
+    ? normalizeText(input.description, NOTIFICATION_LIMITS.description)
     : null;
 
   if (!input.userId || !title) {
@@ -150,7 +134,6 @@ export async function createNotification(
   return data;
 }
 
-
 // ==========================================
 // 5. GET USER NOTIFICATIONS
 // ==========================================
@@ -161,10 +144,7 @@ export async function getUserNotifications(
 ): Promise<AppNotificationRecord[]> {
   const limit = Math.max(
     1,
-    Math.min(
-      Math.floor(options.limit ?? 30),
-      NOTIFICATION_LIMITS.maxListSize,
-    ),
+    Math.min(Math.floor(options.limit ?? 30), NOTIFICATION_LIMITS.maxListSize),
   );
 
   let query = client
@@ -187,7 +167,6 @@ export async function getUserNotifications(
 
   return (data ?? []) as AppNotificationRecord[];
 }
-
 
 // ==========================================
 // 6. MARK ONE NOTIFICATION AS READ
@@ -216,7 +195,6 @@ export async function markNotificationAsRead(
   }
 }
 
-
 // ==========================================
 // 7. MARK ALL NOTIFICATIONS AS READ
 // ==========================================
@@ -238,7 +216,6 @@ export async function markAllNotificationsAsRead(
   }
 }
 
-
 // ==========================================
 // 8. VAPID CONFIGURATION
 // ==========================================
@@ -255,30 +232,20 @@ function configureVapid(): void {
   const subject = process.env.VAPID_SUBJECT;
 
   if (!publicKey || !privateKey || !subject) {
-    throw new Error(
-      "Browser push notifications are not configured.",
-    );
+    throw new Error("Browser push notifications are not configured.");
   }
 
-  webpush.setVapidDetails(
-    subject,
-    publicKey,
-    privateKey,
-  );
+  webpush.setVapidDetails(subject, publicKey, privateKey);
 
   vapidConfigured = true;
 }
-
 
 // ==========================================
 // 9. BUILD PUSH SUBSCRIPTION
 // ==========================================
 
 function toWebPushSubscription(
-  subscription: Pick<
-    PushSubscription,
-    "endpoint" | "p256dh_key" | "auth_key"
-  >,
+  subscription: Pick<PushSubscription, "endpoint" | "p256dh_key" | "auth_key">,
 ): webpush.PushSubscription {
   return {
     endpoint: subscription.endpoint,
@@ -288,7 +255,6 @@ function toWebPushSubscription(
     },
   };
 }
-
 
 // ==========================================
 // 10. SEND PUSH TO ONE USER
@@ -307,10 +273,7 @@ export async function sendPushNotificationToUser(
 
   const safePayload = {
     title: normalizeText(payload.title, NOTIFICATION_LIMITS.title),
-    body: normalizeText(
-      payload.body ?? "",
-      NOTIFICATION_LIMITS.pushBody,
-    ),
+    body: normalizeText(payload.body ?? "", NOTIFICATION_LIMITS.pushBody),
     href: normalizeInternalHref(payload.href),
     tag: normalizeText(
       payload.tag ?? "elora-notification",
@@ -322,10 +285,7 @@ export async function sendPushNotificationToUser(
     throw new Error("A push notification title is required.");
   }
 
-  const {
-    data: subscriptions,
-    error: queryError,
-  } = await client
+  const { data: subscriptions, error: queryError } = await client
     .from("push_subscriptions")
     .select("id, endpoint, p256dh_key, auth_key")
     .eq("user_id", userId);
@@ -360,9 +320,7 @@ export async function sendPushNotificationToUser(
         result.delivered += 1;
       } catch (error) {
         const statusCode =
-          typeof error === "object" &&
-          error !== null &&
-          "statusCode" in error
+          typeof error === "object" && error !== null && "statusCode" in error
             ? Number(error.statusCode)
             : 0;
 
@@ -398,7 +356,6 @@ export async function sendPushNotificationToUser(
   return result;
 }
 
-
 // ==========================================
 // 11. CREATE AND SEND NOTIFICATION
 // ==========================================
@@ -408,18 +365,11 @@ export async function createAndSendNotification(
   input: CreateNotificationInput,
   push?: PushNotificationPayload,
 ): Promise<AppNotificationRecord> {
-  const notification = await createNotification(
-    client,
-    input,
-  );
+  const notification = await createNotification(client, input);
 
   if (push) {
     try {
-      await sendPushNotificationToUser(
-        client,
-        input.userId,
-        push,
-      );
+      await sendPushNotificationToUser(client, input.userId, push);
     } catch (error) {
       // The in-app notification has already been saved.
       // Push delivery failure must not remove it.

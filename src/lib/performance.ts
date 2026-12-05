@@ -1,13 +1,9 @@
-
 /* ==========================================
    ELORA — PERFORMANCE UTILITIES
    File #64
    ========================================== */
 
-export type PerformanceMetricName =
-  | "LCP"
-  | "CLS"
-  | "INP";
+export type PerformanceMetricName = "LCP" | "CLS" | "INP";
 
 export interface PerformanceMetric {
   name: PerformanceMetricName;
@@ -26,9 +22,7 @@ export interface NavigationMetrics {
   loadComplete: number;
 }
 
-export type PerformanceMetricCallback = (
-  metric: PerformanceMetric,
-) => void;
+export type PerformanceMetricCallback = (metric: PerformanceMetric) => void;
 
 type LayoutShiftEntry = PerformanceEntry & {
   value: number;
@@ -39,7 +33,6 @@ type EventTimingEntry = PerformanceEntry & {
   duration: number;
   interactionId?: number;
 };
-
 
 // ==========================================
 // 1. PERFORMANCE THRESHOLDS
@@ -59,7 +52,6 @@ const PERFORMANCE_THRESHOLDS = {
     poor: 500,
   },
 } as const;
-
 
 // ==========================================
 // 2. METRIC RATING
@@ -86,7 +78,6 @@ export function getMetricRating(
   return "poor";
 }
 
-
 // ==========================================
 // 3. CREATE METRIC
 // ==========================================
@@ -102,7 +93,6 @@ function createMetric(
     timestamp: Date.now(),
   };
 }
-
 
 // ==========================================
 // 4. OBSERVE WEB VITALS
@@ -124,10 +114,7 @@ export function observeWebVitals(
   let cumulativeLayoutShift = 0;
   let largestInteraction = 0;
 
-  const interactionDurations = new Map<
-    number,
-    number
-  >();
+  const interactionDurations = new Map<number, number>();
 
   const observe = (
     type: string,
@@ -135,21 +122,15 @@ export function observeWebVitals(
     options?: PerformanceObserverInit,
   ) => {
     try {
-      if (
-        !PerformanceObserver.supportedEntryTypes.includes(
-          type,
-        )
-      ) {
+      if (!PerformanceObserver.supportedEntryTypes.includes(type)) {
         return;
       }
 
-      const observer = new PerformanceObserver(
-        (list) => {
-          if (!stopped) {
-            handler(list.getEntries());
-          }
-        },
-      );
+      const observer = new PerformanceObserver((list) => {
+        if (!stopped) {
+          handler(list.getEntries());
+        }
+      });
 
       observer.observe({
         type,
@@ -163,19 +144,15 @@ export function observeWebVitals(
     }
   };
 
-
   // Largest Contentful Paint
 
   observe("largest-contentful-paint", (entries) => {
     const latestEntry = entries.at(-1);
 
     if (latestEntry) {
-      callback(
-        createMetric("LCP", latestEntry.startTime),
-      );
+      callback(createMetric("LCP", latestEntry.startTime));
     }
   });
-
 
   // Cumulative Layout Shift
 
@@ -188,11 +165,8 @@ export function observeWebVitals(
       }
     }
 
-    callback(
-      createMetric("CLS", cumulativeLayoutShift),
-    );
+    callback(createMetric("CLS", cumulativeLayoutShift));
   });
-
 
   // Interaction to Next Paint
 
@@ -210,9 +184,7 @@ export function observeWebVitals(
         }
 
         const currentDuration =
-          interactionDurations.get(
-            event.interactionId,
-          ) ?? 0;
+          interactionDurations.get(event.interactionId) ?? 0;
 
         interactionDurations.set(
           event.interactionId,
@@ -221,23 +193,17 @@ export function observeWebVitals(
       }
 
       for (const duration of interactionDurations.values()) {
-        largestInteraction = Math.max(
-          largestInteraction,
-          duration,
-        );
+        largestInteraction = Math.max(largestInteraction, duration);
       }
 
       if (largestInteraction > 0) {
-        callback(
-          createMetric("INP", largestInteraction),
-        );
+        callback(createMetric("INP", largestInteraction));
       }
     },
     {
       durationThreshold: 40,
     } as PerformanceObserverInit,
   );
-
 
   // Cleanup
 
@@ -252,20 +218,17 @@ export function observeWebVitals(
   };
 }
 
-
 // ==========================================
 // 5. NAVIGATION TIMING
 // ==========================================
 
-export function getNavigationMetrics():
-  NavigationMetrics | null {
+export function getNavigationMetrics(): NavigationMetrics | null {
   if (typeof performance === "undefined") {
     return null;
   }
 
-  const navigation = performance
-    .getEntriesByType("navigation")
-    .at(0) as PerformanceNavigationTiming | undefined;
+  const navigation = performance.getEntriesByType("navigation").at(0) as
+    PerformanceNavigationTiming | undefined;
 
   if (!navigation) {
     return null;
@@ -274,57 +237,31 @@ export function getNavigationMetrics():
   return {
     dnsLookup: Math.max(
       0,
-      navigation.domainLookupEnd -
-        navigation.domainLookupStart,
+      navigation.domainLookupEnd - navigation.domainLookupStart,
     ),
 
-    connection: Math.max(
-      0,
-      navigation.connectEnd -
-        navigation.connectStart,
-    ),
+    connection: Math.max(0, navigation.connectEnd - navigation.connectStart),
 
-    request: Math.max(
-      0,
-      navigation.responseStart -
-        navigation.requestStart,
-    ),
+    request: Math.max(0, navigation.responseStart - navigation.requestStart),
 
-    response: Math.max(
-      0,
-      navigation.responseEnd -
-        navigation.responseStart,
-    ),
+    response: Math.max(0, navigation.responseEnd - navigation.responseStart),
 
-    domProcessing: Math.max(
-      0,
-      navigation.domComplete -
-        navigation.responseEnd,
-    ),
+    domProcessing: Math.max(0, navigation.domComplete - navigation.responseEnd),
 
     domContentLoaded: Math.max(
       0,
-      navigation.domContentLoadedEventEnd -
-        navigation.startTime,
+      navigation.domContentLoadedEventEnd - navigation.startTime,
     ),
 
-    loadComplete: Math.max(
-      0,
-      navigation.loadEventEnd -
-        navigation.startTime,
-    ),
+    loadComplete: Math.max(0, navigation.loadEventEnd - navigation.startTime),
   };
 }
-
 
 // ==========================================
 // 6. FORMAT PERFORMANCE VALUE
 // ==========================================
 
-export function formatPerformanceValue(
-  value: number,
-  unit = "ms",
-): string {
+export function formatPerformanceValue(value: number, unit = "ms"): string {
   if (!Number.isFinite(value) || value < 0) {
     return "Unavailable";
   }
@@ -335,7 +272,6 @@ export function formatPerformanceValue(
 
   return `${Math.round(value)} ${unit}`;
 }
-
 
 // ==========================================
 // 7. DEBOUNCE
@@ -352,12 +288,14 @@ export function debounce<T extends (...args: never[]) => void>(
       clearTimeout(timeout);
     }
 
-    timeout = setTimeout(() => {
-      callback(...args);
-    }, Math.max(0, delay));
+    timeout = setTimeout(
+      () => {
+        callback(...args);
+      },
+      Math.max(0, delay),
+    );
   };
 }
-
 
 // ==========================================
 // 8. THROTTLE
@@ -373,10 +311,7 @@ export function throttle<T extends (...args: never[]) => void>(
   return (...args: Parameters<T>) => {
     const now = Date.now();
 
-    const remaining = Math.max(
-      0,
-      delay - (now - lastExecution),
-    );
+    const remaining = Math.max(0, delay - (now - lastExecution));
 
     if (remaining === 0) {
       if (timeout) {

@@ -7,15 +7,11 @@ import { notFound, redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 
-import {
-  createSignedStorageUrl,
-  STORAGE_BUCKETS,
-} from "@/lib/storage";
+import { createSignedStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
 
 import { StoryViewer } from "@/components/updates";
 
 import type { Profile, Story } from "@/types";
-
 
 // ==========================================
 // 1. PAGE PROPS
@@ -27,14 +23,11 @@ interface StoryPageProps {
   }>;
 }
 
-
 // ==========================================
 // 2. PAGE
 // ==========================================
 
-export default async function StoryPage({
-  params,
-}: StoryPageProps) {
+export default async function StoryPage({ params }: StoryPageProps) {
   const { storyId } = await params;
 
   const supabase = await createClient();
@@ -52,15 +45,11 @@ export default async function StoryPage({
     redirect("/welcome");
   }
 
-
   // ----------------------------------------
   // Load story through RLS
   // ----------------------------------------
 
-  const {
-    data: storyData,
-    error: storyError,
-  } = await supabase
+  const { data: storyData, error: storyError } = await supabase
     .from("stories")
     .select(
       "id, author_id, media_path, text_content, story_type, audience, created_at, expires_at",
@@ -75,15 +64,11 @@ export default async function StoryPage({
 
   const story = storyData as Story;
 
-
   // ----------------------------------------
   // Load story author
   // ----------------------------------------
 
-  const {
-    data: authorData,
-    error: authorError,
-  } = await supabase
+  const { data: authorData, error: authorError } = await supabase
     .from("profiles")
     .select(
       "id, username, display_name, about, avatar_path, banner_path, created_at, updated_at",
@@ -96,7 +81,6 @@ export default async function StoryPage({
   }
 
   const author = authorData as Profile;
-
 
   // ----------------------------------------
   // Generate media URL
@@ -119,7 +103,6 @@ export default async function StoryPage({
     }
   }
 
-
   // ----------------------------------------
   // Generate avatar URL
   // ----------------------------------------
@@ -141,18 +124,15 @@ export default async function StoryPage({
     }
   }
 
-
   // ----------------------------------------
   // Record story view
   // ----------------------------------------
 
   if (story.author_id !== user.id) {
-    const { error: viewError } = await supabase
-      .from("story_views")
-      .insert({
-        story_id: story.id,
-        viewer_id: user.id,
-      });
+    const { error: viewError } = await supabase.from("story_views").insert({
+      story_id: story.id,
+      viewer_id: user.id,
+    });
 
     // A duplicate means this user has already
     // viewed this story. It is not a fatal error.
@@ -161,7 +141,6 @@ export default async function StoryPage({
       console.error("Story view could not be recorded:", viewError);
     }
   }
-
 
   // ----------------------------------------
   // Render story
@@ -175,10 +154,7 @@ export default async function StoryPage({
         author: {
           id: author.id,
           username: author.username,
-          displayName:
-            author.display_name ||
-            author.username ||
-            "Elora member",
+          displayName: author.display_name || author.username || "Elora member",
           avatarUrl,
         },
         textContent: story.text_content,

@@ -4,17 +4,11 @@
    ========================================== */
 
 import { createClient } from "@/lib/supabase/server";
-import {
-  createSignedStorageUrl,
-  STORAGE_BUCKETS,
-} from "@/lib/storage";
+import { createSignedStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
 
-import Updates, {
-  type StoryFeedItem,
-} from "@/components/updates";
+import Updates, { type StoryFeedItem } from "@/components/updates";
 
 import type { Profile, Story } from "@/types";
-
 
 // ==========================================
 // 1. PROFILE DISPLAY TYPE
@@ -26,7 +20,6 @@ interface StoryAuthor {
   displayName: string;
   avatarUrl: string | null;
 }
-
 
 // ==========================================
 // 2. SIGNED MEDIA URL
@@ -55,7 +48,6 @@ async function getStoryMediaUrl(
   }
 }
 
-
 // ==========================================
 // 3. SIGNED AVATAR URL
 // ==========================================
@@ -83,7 +75,6 @@ async function getAvatarUrl(
   }
 }
 
-
 // ==========================================
 // 4. PAGE
 // ==========================================
@@ -100,9 +91,7 @@ export default async function UpdatesPage() {
     return (
       <div className="p-6">
         <div className="app-surface p-6">
-          <h2 className="font-semibold">
-            Your session could not be verified
-          </h2>
+          <h2 className="font-semibold">Your session could not be verified</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Please sign in again to view updates.
           </p>
@@ -111,15 +100,11 @@ export default async function UpdatesPage() {
     );
   }
 
-
   // ========================================
   // 5. LOAD ACTIVE STORIES
   // ========================================
 
-  const {
-    data: stories,
-    error: storiesError,
-  } = await supabase
+  const { data: stories, error: storiesError } = await supabase
     .from("stories")
     .select(
       "id, author_id, media_path, text_content, story_type, audience, created_at, expires_at",
@@ -134,9 +119,7 @@ export default async function UpdatesPage() {
     return (
       <div className="mx-auto max-w-4xl p-4 sm:p-6">
         <div className="app-surface p-6">
-          <h2 className="font-semibold">
-            Unable to load updates
-          </h2>
+          <h2 className="font-semibold">Unable to load updates</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Please refresh the page and try again.
           </p>
@@ -148,27 +131,16 @@ export default async function UpdatesPage() {
   const storyRows = (stories ?? []) as Story[];
 
   if (storyRows.length === 0) {
-    return (
-      <Updates
-        currentUserId={user.id}
-        stories={[]}
-      />
-    );
+    return <Updates currentUserId={user.id} stories={[]} />;
   }
-
 
   // ========================================
   // 6. LOAD AUTHORS
   // ========================================
 
-  const authorIds = [
-    ...new Set(storyRows.map((story) => story.author_id)),
-  ];
+  const authorIds = [...new Set(storyRows.map((story) => story.author_id))];
 
-  const {
-    data: profiles,
-    error: profilesError,
-  } = await supabase
+  const { data: profiles, error: profilesError } = await supabase
     .from("profiles")
     .select(
       "id, username, display_name, about, avatar_path, banner_path, created_at, updated_at",
@@ -178,21 +150,12 @@ export default async function UpdatesPage() {
   if (profilesError) {
     console.error("Story authors query failed:", profilesError);
 
-    return (
-      <Updates
-        currentUserId={user.id}
-        stories={[]}
-      />
-    );
+    return <Updates currentUserId={user.id} stories={[]} />;
   }
 
   const profileMap = new Map(
-    ((profiles ?? []) as Profile[]).map((profile) => [
-      profile.id,
-      profile,
-    ]),
+    ((profiles ?? []) as Profile[]).map((profile) => [profile.id, profile]),
   );
-
 
   // ========================================
   // 7. LOAD STORY VIEWS
@@ -210,10 +173,7 @@ export default async function UpdatesPage() {
       .eq("viewer_id", user.id)
       .in("story_id", storyIds),
 
-    supabase
-      .from("story_views")
-      .select("story_id")
-      .in("story_id", storyIds),
+    supabase.from("story_views").select("story_id").in("story_id", storyIds),
   ]);
 
   if (viewerError) {
@@ -224,19 +184,13 @@ export default async function UpdatesPage() {
     console.error("Story view counts query failed:", ownViewsError);
   }
 
-  const viewedStoryIds = new Set(
-    (viewerRows ?? []).map((row) => row.story_id),
-  );
+  const viewedStoryIds = new Set((viewerRows ?? []).map((row) => row.story_id));
 
   const viewCounts = new Map<string, number>();
 
   for (const row of ownStoryViews ?? []) {
-    viewCounts.set(
-      row.story_id,
-      (viewCounts.get(row.story_id) ?? 0) + 1,
-    );
+    viewCounts.set(row.story_id, (viewCounts.get(row.story_id) ?? 0) + 1);
   }
-
 
   // ========================================
   // 8. BUILD STORY FEED ITEMS
@@ -251,10 +205,9 @@ export default async function UpdatesPage() {
   ];
 
   const avatarEntries = await Promise.all(
-    authorAvatarPaths.map(async (path) => [
-      path,
-      await getAvatarUrl(supabase, path),
-    ] as const),
+    authorAvatarPaths.map(
+      async (path) => [path, await getAvatarUrl(supabase, path)] as const,
+    ),
   );
 
   const avatarUrlMap = new Map(avatarEntries);
@@ -267,18 +220,13 @@ export default async function UpdatesPage() {
         id: story.author_id,
         username: profile?.username ?? null,
         displayName:
-          profile?.display_name ||
-          profile?.username ||
-          "Elora member",
+          profile?.display_name || profile?.username || "Elora member",
         avatarUrl: profile?.avatar_path
-          ? avatarUrlMap.get(profile.avatar_path) ?? null
+          ? (avatarUrlMap.get(profile.avatar_path) ?? null)
           : null,
       };
 
-      const mediaUrl = await getStoryMediaUrl(
-        supabase,
-        story.media_path,
-      );
+      const mediaUrl = await getStoryMediaUrl(supabase, story.media_path);
 
       return {
         id: story.id,
@@ -297,15 +245,9 @@ export default async function UpdatesPage() {
     }),
   );
 
-
   // ========================================
   // 9. RENDER
   // ========================================
 
-  return (
-    <Updates
-      currentUserId={user.id}
-      stories={feedItems}
-    />
-  );
+  return <Updates currentUserId={user.id} stories={feedItems} />;
 }

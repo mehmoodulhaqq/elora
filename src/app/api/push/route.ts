@@ -7,7 +7,6 @@ import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 
-
 // ==========================================
 // 1. TYPES
 // ==========================================
@@ -21,15 +20,11 @@ interface BrowserPushSubscription {
   };
 }
 
-
 // ==========================================
 // 2. RESPONSE HELPERS
 // ==========================================
 
-function jsonResponse(
-  body: Record<string, unknown>,
-  status = 200,
-) {
+function jsonResponse(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(body, {
     status,
     headers: {
@@ -38,18 +33,12 @@ function jsonResponse(
   });
 }
 
-
 // ==========================================
 // 3. VALIDATE SUBSCRIPTION
 // ==========================================
 
-function isValidSubscription(
-  value: unknown,
-): value is BrowserPushSubscription {
-  if (
-    typeof value !== "object" ||
-    value === null
-  ) {
+function isValidSubscription(value: unknown): value is BrowserPushSubscription {
+  if (typeof value !== "object" || value === null) {
     return false;
   }
 
@@ -65,10 +54,7 @@ function isValidSubscription(
 
   const keys = subscription.keys as Record<string, unknown>;
 
-  if (
-    typeof keys.p256dh !== "string" ||
-    typeof keys.auth !== "string"
-  ) {
+  if (typeof keys.p256dh !== "string" || typeof keys.auth !== "string") {
     return false;
   }
 
@@ -83,22 +69,15 @@ function isValidSubscription(
   try {
     const endpoint = new URL(subscription.endpoint);
 
-    if (
-      endpoint.protocol !== "https:" ||
-      !endpoint.hostname
-    ) {
+    if (endpoint.protocol !== "https:" || !endpoint.hostname) {
       return false;
     }
   } catch {
     return false;
   }
 
-  return (
-    keys.p256dh.length >= 20 &&
-    keys.auth.length >= 10
-  );
+  return keys.p256dh.length >= 20 && keys.auth.length >= 10;
 }
-
 
 // ==========================================
 // 4. AUTHENTICATION
@@ -125,14 +104,12 @@ async function getAuthenticatedClient() {
   };
 }
 
-
 // ==========================================
 // 5. GET PUBLIC VAPID KEY
 // ==========================================
 
 export async function GET() {
-  const publicKey =
-    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
   if (!publicKey) {
     return jsonResponse(
@@ -150,15 +127,12 @@ export async function GET() {
   });
 }
 
-
 // ==========================================
 // 6. REGISTER SUBSCRIPTION
 // ==========================================
 
 export async function POST(request: Request) {
-  const contentLength = Number(
-    request.headers.get("content-length") ?? 0,
-  );
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
 
   if (contentLength > 8192) {
     return jsonResponse(
@@ -194,8 +168,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { supabase, user } =
-    await getAuthenticatedClient();
+  const { supabase, user } = await getAuthenticatedClient();
 
   if (!user) {
     return jsonResponse(
@@ -207,19 +180,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const { error } = await supabase
-    .from("push_subscriptions")
-    .upsert(
-      {
-        user_id: user.id,
-        endpoint: body.endpoint,
-        p256dh_key: body.keys.p256dh,
-        auth_key: body.keys.auth,
-      },
-      {
-        onConflict: "endpoint",
-      },
-    );
+  const { error } = await supabase.from("push_subscriptions").upsert(
+    {
+      user_id: user.id,
+      endpoint: body.endpoint,
+      p256dh_key: body.keys.p256dh,
+      auth_key: body.keys.auth,
+    },
+    {
+      onConflict: "endpoint",
+    },
+  );
 
   if (error) {
     console.error("Push subscription registration failed:", error);
@@ -238,7 +209,6 @@ export async function POST(request: Request) {
     message: "Push notifications have been enabled.",
   });
 }
-
 
 // ==========================================
 // 7. REMOVE SUBSCRIPTION
@@ -275,8 +245,7 @@ export async function DELETE(request: Request) {
     );
   }
 
-  const { supabase, user } =
-    await getAuthenticatedClient();
+  const { supabase, user } = await getAuthenticatedClient();
 
   if (!user) {
     return jsonResponse(

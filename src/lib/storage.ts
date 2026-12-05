@@ -1,4 +1,3 @@
-
 /* ==========================================
    ELORA — SUPABASE STORAGE
    File #25
@@ -16,13 +15,11 @@ import {
   type UploadValidationPolicy,
 } from "@/lib/security";
 
-
 // ==========================================
 // 1. STORAGE CLIENT TYPE
 // ==========================================
 
 type StorageClient = SupabaseClient<Database>;
-
 
 // ==========================================
 // 2. STORAGE BUCKETS
@@ -39,7 +36,6 @@ export const STORAGE_BUCKETS = {
 export type StorageBucket =
   (typeof STORAGE_BUCKETS)[keyof typeof STORAGE_BUCKETS];
 
-
 // ==========================================
 // 3. STORAGE RESULT TYPES
 // ==========================================
@@ -55,7 +51,6 @@ export interface SignedStorageFile {
   signedUrl: string;
 }
 
-
 // ==========================================
 // 4. UPLOAD OPTIONS
 // ==========================================
@@ -70,7 +65,6 @@ export interface UploadUserFileOptions {
   cacheControlSeconds?: number;
 }
 
-
 // ==========================================
 // 5. UPLOAD USER FILE
 // ==========================================
@@ -79,54 +73,30 @@ export async function uploadUserFile(
   client: StorageClient,
   options: UploadUserFileOptions,
 ): Promise<UploadedStorageFile> {
-  const {
-    userId,
-    bucket,
-    file,
-    policy,
-    cacheControlSeconds = 3600,
-  } = options;
+  const { userId, bucket, file, policy, cacheControlSeconds = 3600 } = options;
 
   assertValidUuid(userId, "User ID");
 
-  const validation = validateUploadFile(
-    file,
-    policy,
-  );
+  const validation = validateUploadFile(file, policy);
 
   if (!validation.valid) {
-    throw new Error(
-      validation.error ?? "The selected file is invalid.",
-    );
+    throw new Error(validation.error ?? "The selected file is invalid.");
   }
 
-  const path = createUserStoragePath(
-    userId,
-    file,
-  );
+  const path = createUserStoragePath(userId, file);
 
   const cacheControl = String(
-    Math.max(
-      0,
-      Math.min(
-        Math.floor(cacheControlSeconds),
-        31536000,
-      ),
-    ),
+    Math.max(0, Math.min(Math.floor(cacheControlSeconds), 31536000)),
   );
 
-  const { data, error } = await client.storage
-    .from(bucket)
-    .upload(path, file, {
-      cacheControl,
-      contentType: file.type,
-      upsert: false,
-    });
+  const { data, error } = await client.storage.from(bucket).upload(path, file, {
+    cacheControl,
+    contentType: file.type,
+    upsert: false,
+  });
 
   if (error) {
-    throw new Error(
-      `File upload failed: ${error.message}`,
-    );
+    throw new Error(`File upload failed: ${error.message}`);
   }
 
   return {
@@ -134,7 +104,6 @@ export async function uploadUserFile(
     path: data.path,
   };
 }
-
 
 // ==========================================
 // 6. CREATE SIGNED URL
@@ -152,10 +121,7 @@ export async function createSignedStorageUrl(
 
   const expiresIn = Math.max(
     60,
-    Math.min(
-      Math.floor(expiresInSeconds),
-      604800,
-    ),
+    Math.min(Math.floor(expiresInSeconds), 604800),
   );
 
   const { data, error } = await client.storage
@@ -163,9 +129,7 @@ export async function createSignedStorageUrl(
     .createSignedUrl(path, expiresIn);
 
   if (error) {
-    throw new Error(
-      `Could not create a file URL: ${error.message}`,
-    );
+    throw new Error(`Could not create a file URL: ${error.message}`);
   }
 
   return {
@@ -174,7 +138,6 @@ export async function createSignedStorageUrl(
     signedUrl: data.signedUrl,
   };
 }
-
 
 // ==========================================
 // 7. CREATE SIGNED URLS FOR MULTIPLE FILES
@@ -186,24 +149,16 @@ export async function createSignedStorageUrls(
   paths: readonly string[],
   expiresInSeconds = 3600,
 ): Promise<SignedStorageFile[]> {
-  const uniquePaths = [
-    ...new Set(paths),
-  ];
+  const uniquePaths = [...new Set(paths)];
 
   const results = await Promise.all(
     uniquePaths.map((path) =>
-      createSignedStorageUrl(
-        client,
-        bucket,
-        path,
-        expiresInSeconds,
-      ),
+      createSignedStorageUrl(client, bucket, path, expiresInSeconds),
     ),
   );
 
   return results;
 }
-
 
 // ==========================================
 // 8. DELETE STORED FILES
@@ -218,27 +173,18 @@ export async function removeStoredFiles(
     return;
   }
 
-  const uniquePaths = [
-    ...new Set(paths),
-  ];
+  const uniquePaths = [...new Set(paths)];
 
-  if (uniquePaths.some(
-    (path) => !isSafeStoragePath(path),
-  )) {
+  if (uniquePaths.some((path) => !isSafeStoragePath(path))) {
     throw new Error("One or more storage paths are invalid.");
   }
 
-  const { error } = await client.storage
-    .from(bucket)
-    .remove(uniquePaths);
+  const { error } = await client.storage.from(bucket).remove(uniquePaths);
 
   if (error) {
-    throw new Error(
-      `Could not delete stored files: ${error.message}`,
-    );
+    throw new Error(`Could not delete stored files: ${error.message}`);
   }
 }
-
 
 // ==========================================
 // 9. DELETE A SINGLE STORED FILE
@@ -249,13 +195,8 @@ export async function removeStoredFile(
   bucket: StorageBucket,
   path: string,
 ): Promise<void> {
-  await removeStoredFiles(
-    client,
-    bucket,
-    [path],
-  );
+  await removeStoredFiles(client, bucket, [path]);
 }
-
 
 // ==========================================
 // 10. STORAGE UTILITIES

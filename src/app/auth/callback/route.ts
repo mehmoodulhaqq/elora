@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -51,29 +50,21 @@ export async function GET(request: NextRequest) {
     }
 
     // Check whether the user has completed onboarding.
-    const { data: profile, error: profileError } =
-      await supabase
-        .from("profiles")
-        .select("username")
-        .eq("id", user.id)
-        .maybeSingle();
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", user.id)
+      .maybeSingle();
 
     if (profileError) {
-      return redirectToLogin(
-        request,
-        "profile_check_failed",
-      );
+      return redirectToLogin(request, "profile_check_failed");
     }
 
     // New users or users with incomplete profiles
     // must complete onboarding before entering Chats.
-    const destination = profile?.username
-      ? requestedPath
-      : "/onboarding";
+    const destination = profile?.username ? requestedPath : "/onboarding";
 
-    return NextResponse.redirect(
-      new URL(destination, requestUrl.origin),
-    );
+    return NextResponse.redirect(new URL(destination, requestUrl.origin));
   } catch {
     return redirectToLogin(request);
   }

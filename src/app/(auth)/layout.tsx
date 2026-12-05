@@ -6,9 +6,7 @@ interface AuthLayoutProps {
   children: ReactNode;
 }
 
-export default function AuthLayout({
-  children,
-}: Readonly<AuthLayoutProps>) {
+export default function AuthLayout({ children }: Readonly<AuthLayoutProps>) {
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
       {/* Background decoration */}
@@ -30,22 +28,16 @@ export default function AuthLayout({
           </div>
 
           <div>
-            <p className="text-xl font-bold tracking-tight">
-              Elora
-            </p>
+            <p className="text-xl font-bold tracking-tight">Elora</p>
 
-            <p className="text-[11px] text-muted-foreground">
-              Stay connected
-            </p>
+            <p className="text-[11px] text-muted-foreground">Stay connected</p>
           </div>
         </div>
       </header>
 
       {/* Authentication content */}
       <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
-        <div className="w-full max-w-md">
-          {children}
-        </div>
+        <div className="w-full max-w-md">{children}</div>
       </main>
 
       {/* Footer */}

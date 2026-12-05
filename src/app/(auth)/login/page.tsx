@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -6,22 +5,13 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import {
-  AlertCircle,
-  ArrowRight,
-  LoaderCircle,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, LoaderCircle } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 
 function GoogleMark() {
   return (
-    <svg
-      viewBox="0 0 48 48"
-      width="19"
-      height="19"
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 48 48" width="19" height="19" aria-hidden="true">
       <path
         fill="#EA4335"
         d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
@@ -51,15 +41,10 @@ export default function LoginPage() {
 
   const [error, setError] = useState<string | null>(null);
 
-  const [loading, setLoading] = useState<
-    "email" | "google" | null
-  >(null);
+  const [loading, setLoading] = useState<"email" | "google" | null>(null);
 
   function getAppUrl() {
-    return (
-      process.env.NEXT_PUBLIC_APP_URL ||
-      window.location.origin
-    );
+    return process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
   }
 
   async function getPostLoginPath() {
@@ -74,12 +59,11 @@ export default function LoginPage() {
       throw new Error("Unable to verify your account.");
     }
 
-    const { data: profile, error: profileError } =
-      await supabase
-        .from("profiles")
-        .select("username")
-        .eq("id", user.id)
-        .maybeSingle();
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", user.id)
+      .maybeSingle();
 
     if (profileError) {
       throw new Error("Unable to load your profile.");
@@ -92,9 +76,7 @@ export default function LoginPage() {
     return "/chats";
   }
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError(null);
@@ -111,21 +93,14 @@ export default function LoginPage() {
     try {
       const supabase = createClient();
 
-      const { error: loginError } =
-        await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
-        });
+      const { error: loginError } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
 
       if (loginError) {
-        if (
-          loginError.message
-            .toLowerCase()
-            .includes("email not confirmed")
-        ) {
-          setError(
-            "Please verify your email address before logging in.",
-          );
+        if (loginError.message.toLowerCase().includes("email not confirmed")) {
+          setError("Please verify your email address before logging in.");
         } else {
           setError(
             "The email address or password is incorrect. Please try again.",
@@ -140,9 +115,7 @@ export default function LoginPage() {
       router.replace(destination);
       router.refresh();
     } catch {
-      setError(
-        "We couldn't complete your login. Please try again.",
-      );
+      setError("We couldn't complete your login. Please try again.");
     } finally {
       setLoading(null);
     }
@@ -155,28 +128,22 @@ export default function LoginPage() {
     try {
       const supabase = createClient();
 
-      const redirectUrl = new URL(
-        "/auth/callback",
-        getAppUrl(),
-      );
+      const redirectUrl = new URL("/auth/callback", getAppUrl());
 
       redirectUrl.searchParams.set("next", "/chats");
 
-      const { error: googleError } =
-        await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: redirectUrl.toString(),
-          },
-        });
+      const { error: googleError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: redirectUrl.toString(),
+        },
+      });
 
       if (googleError) {
         throw googleError;
       }
     } catch {
-      setError(
-        "We couldn't connect to Google. Please try again.",
-      );
+      setError("We couldn't connect to Google. Please try again.");
 
       setLoading(null);
     }
@@ -187,9 +154,7 @@ export default function LoginPage() {
       {/* Heading */}
 
       <div className="space-y-2 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">
-          Welcome back
-        </h1>
+        <h1 className="text-2xl font-bold tracking-tight">Welcome back</h1>
 
         <p className="text-sm text-muted-foreground">
           Log in to continue your conversations.
@@ -203,10 +168,7 @@ export default function LoginPage() {
           role="alert"
           className="flex items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
         >
-          <AlertCircle
-            size={18}
-            className="mt-0.5 shrink-0"
-          />
+          <AlertCircle size={18} className="mt-0.5 shrink-0" />
 
           <p>{error}</p>
         </div>
@@ -221,14 +183,10 @@ export default function LoginPage() {
         className="flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-surface px-5 py-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading === "google" ? (
-          <LoaderCircle
-            size={19}
-            className="animate-spin"
-          />
+          <LoaderCircle size={19} className="animate-spin" />
         ) : (
           <GoogleMark />
         )}
-
         Continue with Google
       </button>
 
@@ -246,15 +204,9 @@ export default function LoginPage() {
 
       {/* Email login */}
 
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-4"
-      >
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <label
-            htmlFor="email"
-            className="text-sm font-medium"
-          >
+          <label htmlFor="email" className="text-sm font-medium">
             Email address
           </label>
 
@@ -265,9 +217,7 @@ export default function LoginPage() {
             autoComplete="email"
             required
             value={email}
-            onChange={(event) =>
-              setEmail(event.target.value)
-            }
+            onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
             disabled={loading !== null}
             className="w-full rounded-xl border border-input bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
@@ -276,10 +226,7 @@ export default function LoginPage() {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <label
-              htmlFor="password"
-              className="text-sm font-medium"
-            >
+            <label htmlFor="password" className="text-sm font-medium">
               Password
             </label>
 
@@ -298,9 +245,7 @@ export default function LoginPage() {
             autoComplete="current-password"
             required
             value={password}
-            onChange={(event) =>
-              setPassword(event.target.value)
-            }
+            onChange={(event) => setPassword(event.target.value)}
             placeholder="Enter your password"
             disabled={loading !== null}
             className="w-full rounded-xl border border-input bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
@@ -314,10 +259,7 @@ export default function LoginPage() {
         >
           {loading === "email" ? (
             <>
-              <LoaderCircle
-                size={18}
-                className="animate-spin"
-              />
+              <LoaderCircle size={18} className="animate-spin" />
               Logging in...
             </>
           ) : (
@@ -332,7 +274,7 @@ export default function LoginPage() {
       {/* Registration link */}
 
       <p className="text-center text-sm text-muted-foreground">
-        Don't have an account?{" "}
+        Don&apos;t have an account?{" "}
         <Link
           href="/register"
           className="font-semibold text-primary hover:underline"

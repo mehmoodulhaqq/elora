@@ -27,7 +27,6 @@ import {
   type SocialProfile,
 } from "@/app/actions/social";
 
-
 // ==========================================
 // 1. PROPS
 // ==========================================
@@ -37,7 +36,6 @@ interface GroupsFriendsProps {
   friends: SocialProfile[];
   incomingRequests: IncomingFriendRequest[];
 }
-
 
 // ==========================================
 // 2. COMPONENT
@@ -66,14 +64,11 @@ export default function GroupsFriends({
   const [searching, setSearching] = useState(false);
   const [creatingGroup, setCreatingGroup] = useState(false);
 
-
   // ========================================
   // 3. SEARCH PEOPLE
   // ========================================
 
-  async function handleSearch(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const value = query.trim();
@@ -92,9 +87,7 @@ export default function GroupsFriends({
       const result = await searchUsersAction(value);
 
       if (!result.success || !result.data) {
-        setSearchError(
-          result.error ?? "People could not be found.",
-        );
+        setSearchError(result.error ?? "People could not be found.");
         return;
       }
 
@@ -105,7 +98,6 @@ export default function GroupsFriends({
       setSearching(false);
     }
   }
-
 
   // ========================================
   // 4. SEND FRIEND REQUEST
@@ -132,41 +124,29 @@ export default function GroupsFriends({
     });
   }
 
-
   // ========================================
   // 5. RESPOND TO FRIEND REQUEST
   // ========================================
 
-  function handleRespond(
-    requestId: string,
-    accept: boolean,
-  ) {
+  function handleRespond(requestId: string, accept: boolean) {
     setError(null);
     setNotice(null);
 
     startTransition(async () => {
-      const result = await respondToFriendRequestAction(
-        requestId,
-        accept,
-      );
+      const result = await respondToFriendRequestAction(requestId, accept);
 
       if (!result.success) {
-        setError(
-          result.error ?? "The friend request could not be updated.",
-        );
+        setError(result.error ?? "The friend request could not be updated.");
         return;
       }
 
       setNotice(
-        accept
-          ? "Friend request accepted."
-          : "Friend request declined.",
+        accept ? "Friend request accepted." : "Friend request declined.",
       );
 
       router.refresh();
     });
   }
-
 
   // ========================================
   // 6. OPEN DIRECT CONVERSATION
@@ -179,16 +159,13 @@ export default function GroupsFriends({
       const result = await createDirectConversationAction(userId);
 
       if (!result.success || !result.data) {
-        setError(
-          result.error ?? "The conversation could not be opened.",
-        );
+        setError(result.error ?? "The conversation could not be opened.");
         return;
       }
 
       router.push(`/chats/${result.data.conversationId}`);
     });
   }
-
 
   // ========================================
   // 7. TOGGLE GROUP MEMBER
@@ -202,14 +179,11 @@ export default function GroupsFriends({
     );
   }
 
-
   // ========================================
   // 8. CREATE GROUP
   // ========================================
 
-  async function handleCreateGroup(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function handleCreateGroup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError(null);
@@ -235,9 +209,7 @@ export default function GroupsFriends({
       });
 
       if (!result.success || !result.data) {
-        setError(
-          result.error ?? "The group could not be created.",
-        );
+        setError(result.error ?? "The group could not be created.");
         return;
       }
 
@@ -249,14 +221,12 @@ export default function GroupsFriends({
     }
   }
 
-
   // ========================================
   // 9. RENDER
   // ========================================
 
   return (
     <div className="space-y-6">
-
       {/* Feedback */}
 
       {notice && (
@@ -276,7 +246,6 @@ export default function GroupsFriends({
           {error}
         </p>
       )}
-
 
       {/* Incoming requests */}
 
@@ -301,10 +270,7 @@ export default function GroupsFriends({
         ) : (
           <div className="divide-y divide-border">
             {incomingRequests.map((request) => (
-              <div
-                key={request.id}
-                className="flex items-center gap-3 py-3"
-              >
+              <div key={request.id} className="flex items-center gap-3 py-3">
                 <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
                   {request.profile.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -354,7 +320,6 @@ export default function GroupsFriends({
         )}
       </section>
 
-
       {/* Find people */}
 
       <section className="app-surface p-5">
@@ -365,10 +330,7 @@ export default function GroupsFriends({
           </p>
         </div>
 
-        <form
-          onSubmit={handleSearch}
-          className="flex gap-2"
-        >
+        <form onSubmit={handleSearch} className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search
               size={17}
@@ -395,18 +357,13 @@ export default function GroupsFriends({
         </form>
 
         {searchError && (
-          <p className="mt-3 text-xs text-destructive">
-            {searchError}
-          </p>
+          <p className="mt-3 text-xs text-destructive">{searchError}</p>
         )}
 
         {searchResults.length > 0 && (
           <div className="mt-4 divide-y divide-border">
             {searchResults.map((person) => (
-              <div
-                key={person.id}
-                className="flex items-center gap-3 py-3"
-              >
+              <div key={person.id} className="flex items-center gap-3 py-3">
                 <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
                   {person.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -425,9 +382,7 @@ export default function GroupsFriends({
                     {person.displayName}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {person.username
-                      ? `@${person.username}`
-                      : "Elora member"}
+                    {person.username ? `@${person.username}` : "Elora member"}
                   </p>
                 </div>
 
@@ -455,7 +410,6 @@ export default function GroupsFriends({
           )}
       </section>
 
-
       {/* Friends */}
 
       <section className="app-surface p-5">
@@ -479,10 +433,7 @@ export default function GroupsFriends({
         ) : (
           <div className="divide-y divide-border">
             {friends.map((friend) => (
-              <div
-                key={friend.id}
-                className="flex items-center gap-3 py-3"
-              >
+              <div key={friend.id} className="flex items-center gap-3 py-3">
                 <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
                   {friend.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -501,9 +452,7 @@ export default function GroupsFriends({
                     {friend.displayName}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {friend.username
-                      ? `@${friend.username}`
-                      : "Elora member"}
+                    {friend.username ? `@${friend.username}` : "Elora member"}
                   </p>
                 </div>
 
@@ -521,7 +470,6 @@ export default function GroupsFriends({
           </div>
         )}
       </section>
-
 
       {/* Create group */}
 
@@ -542,10 +490,7 @@ export default function GroupsFriends({
             Add friends before creating a group conversation.
           </p>
         ) : (
-          <form
-            onSubmit={handleCreateGroup}
-            className="space-y-4"
-          >
+          <form onSubmit={handleCreateGroup} className="space-y-4">
             <input
               value={groupName}
               onChange={(event) => setGroupName(event.target.value)}
@@ -557,9 +502,7 @@ export default function GroupsFriends({
 
             <textarea
               value={groupDescription}
-              onChange={(event) =>
-                setGroupDescription(event.target.value)
-              }
+              onChange={(event) => setGroupDescription(event.target.value)}
               placeholder="Group description (optional)"
               maxLength={200}
               rows={2}
@@ -589,9 +532,7 @@ export default function GroupsFriends({
                     </span>
 
                     <span className="truncate text-xs text-muted-foreground">
-                      {friend.username
-                        ? `@${friend.username}`
-                        : ""}
+                      {friend.username ? `@${friend.username}` : ""}
                     </span>
                   </label>
                 ))}

@@ -1,4 +1,3 @@
-
 /* ==========================================
    ELORA — SERVICE WORKER
    File #59
@@ -6,53 +5,40 @@
 
 "use strict";
 
-
 // ==========================================
 // 1. INSTALL
 // ==========================================
 
-self.addEventListener("install", (event) => {
+self.addEventListener("install", () => {
   // Activate the new service worker without waiting
   // for every existing browser tab to close.
   self.skipWaiting();
 });
-
 
 // ==========================================
 // 2. ACTIVATE
 // ==========================================
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    self.clients.claim(),
-  );
+  event.waitUntil(self.clients.claim());
 });
-
 
 // ==========================================
 // 3. SAFE TEXT
 // ==========================================
 
-function safeText(
-  value,
-  fallback,
-  maxLength,
-) {
+function safeText(value, fallback, maxLength) {
   if (typeof value !== "string") {
     return fallback;
   }
 
   const normalized = value
-    .replace(
-      /[\u0000-\u001F\u007F]/g,
-      "",
-    )
+    .replace(/[\u0000-\u001F\u007F]/g, "")
     .trim()
     .slice(0, maxLength);
 
   return normalized || fallback;
 }
-
 
 // ==========================================
 // 4. SAFE INTERNAL URL
@@ -72,10 +58,7 @@ function getSafeNotificationUrl(value) {
   }
 
   try {
-    const url = new URL(
-      value,
-      self.location.origin,
-    );
+    const url = new URL(value, self.location.origin);
 
     if (url.origin !== self.location.origin) {
       return fallback;
@@ -86,7 +69,6 @@ function getSafeNotificationUrl(value) {
     return fallback;
   }
 }
-
 
 // ==========================================
 // 5. PARSE PUSH PAYLOAD
@@ -110,7 +92,6 @@ async function readPushPayload(event) {
   }
 }
 
-
 // ==========================================
 // 6. PUSH EVENT
 // ==========================================
@@ -120,103 +101,68 @@ self.addEventListener("push", (event) => {
     (async () => {
       const payload = await readPushPayload(event);
 
-      const title = safeText(
-        payload.title,
-        "Elora",
-        120,
-      );
+      const title = safeText(payload.title, "Elora", 120);
 
-      const body = safeText(
-        payload.body,
-        "You have a new notification.",
-        240,
-      );
+      const body = safeText(payload.body, "You have a new notification.", 240);
 
-      const tag = safeText(
-        payload.tag,
-        "elora-notification",
-        100,
-      );
+      const tag = safeText(payload.tag, "elora-notification", 100);
 
-      const targetUrl = getSafeNotificationUrl(
-        payload.href,
-      );
+      const targetUrl = getSafeNotificationUrl(payload.href);
 
-      await self.registration.showNotification(
-        title,
-        {
-          body,
-          tag,
-          renotify: false,
-          data: {
-            url: targetUrl,
-          },
+      await self.registration.showNotification(title, {
+        body,
+        tag,
+        renotify: false,
+        data: {
+          url: targetUrl,
         },
-      );
+      });
     })(),
   );
 });
-
 
 // ==========================================
 // 7. NOTIFICATION CLICK
 // ==========================================
 
-self.addEventListener(
-  "notificationclick",
-  (event) => {
-    event.notification.close();
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
 
-    const targetUrl = getSafeNotificationUrl(
-      event.notification.data?.url,
-    );
+  const targetUrl = getSafeNotificationUrl(event.notification.data?.url);
 
-    const absoluteTarget = new URL(
-      targetUrl,
-      self.location.origin,
-    ).href;
+  const absoluteTarget = new URL(targetUrl, self.location.origin).href;
 
-    event.waitUntil(
-      (async () => {
-        const windowClients = await self.clients.matchAll({
-          type: "window",
-          includeUncontrolled: true,
-        });
+  event.waitUntil(
+    (async () => {
+      const windowClients = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
 
-        // Prefer reusing an existing Elora window.
-        for (const client of windowClients) {
-          if (
-            new URL(client.url).origin ===
-            self.location.origin
-          ) {
-            if ("navigate" in client) {
-              await client.navigate(absoluteTarget);
-            }
-
-            await client.focus();
-            return;
+      // Prefer reusing an existing Elora window.
+      for (const client of windowClients) {
+        if (new URL(client.url).origin === self.location.origin) {
+          if ("navigate" in client) {
+            await client.navigate(absoluteTarget);
           }
-        }
 
-        // Open Elora if no existing window is available.
-        if (self.clients.openWindow) {
-          await self.clients.openWindow(
-            absoluteTarget,
-          );
+          await client.focus();
+          return;
         }
-      })(),
-    );
-  },
-);
+      }
 
+      // Open Elora if no existing window is available.
+      if (self.clients.openWindow) {
+        await self.clients.openWindow(absoluteTarget);
+      }
+    })(),
+  );
+});
 
 // ==========================================
 // 8. NOTIFICATION CLOSE
 // ==========================================
 
-self.addEventListener(
-  "notificationclose",
-  () => {
-    // Reserved for future notification analytics.
-  },
-);
+self.addEventListener("notificationclose", () => {
+  // Reserved for future notification analytics.
+});
