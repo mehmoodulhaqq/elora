@@ -2,27 +2,15 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
+import { getSafeRedirectPath } from "@/lib/security";
 
-function getSafeNextPath(value: string | null): string {
-  if (
-    !value ||
-    !value.startsWith("/") ||
-    value.startsWith("//") ||
-    value.includes("\\")
-  ) {
-    return "/onboarding";
-  }
-
-  return value;
-}
-
-function redirectToLogin(request: NextRequest) {
+function redirectToLogin(
+  request: NextRequest,
+  errorCode = "authentication_failed",
+) {
   const url = new URL("/login", request.url);
 
-  url.searchParams.set(
-    "error",
-    "authentication_failed",
-  );
+  url.searchParams.set("error", errorCode);
 
   return NextResponse.redirect(url);
 }
@@ -31,8 +19,10 @@ export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
 
   const code = requestUrl.searchParams.get("code");
-  const nextPath = getSafeNextPath(
+
+  const requestedPath = getSafeRedirectPath(
     requestUrl.searchParams.get("next"),
+    "/onboarding",
   );
 
   if (!code) {
@@ -42,19 +32,48 @@ export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
 
-    const { error } =
+    // Exchange the OAuth authorization code for a session.
+    const { error: exchangeError } =
       await supabase.auth.exchangeCodeForSession(code);
 
-    if (error) {
+    if (exchangeError) {
       return redirectToLogin(request);
     }
 
-    const destination = new URL(
-      nextPath,
-      requestUrl.origin,
-    );
+    // Verify the authenticated user.
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
 
-    return NextResponse.redirect(destination);
+    if (userError || !user) {
+      return redirectToLogin(request);
+    }
+
+    // Check whether the user has completed onboarding.
+    const { data: profile, error: profileError } =
+      await supabase
+        .from("profiles")
+        .select("username")
+        .eq("id", user.id)
+        .maybeSingle();
+
+    if (profileError) {
+      return redirectToLogin(
+        request,
+        "profile_check_failed",
+      );
+    }
+
+    // New users or users with incomplete profiles
+    // must complete onboarding before entering Chats.
+    const destination = profile?.username
+      ? requestedPath
+      : "/onboarding";
+
+    return NextResponse.redirect(
+      new URL(destination, requestUrl.origin),
+    );
   } catch {
     return redirectToLogin(request);
   }

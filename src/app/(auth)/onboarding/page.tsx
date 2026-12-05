@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-
 import { useRouter } from "next/navigation";
 
 import {
@@ -33,17 +32,19 @@ export default function OnboardingPage() {
       try {
         const supabase = createClient();
 
-        const { data, error: userError } =
-          await supabase.auth.getUser();
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser();
 
-        if (userError || !data.user) {
+        if (!active) return;
+
+        if (userError || !user) {
           router.replace("/login");
           return;
         }
 
-        if (!active) return;
-
-        const metadata = data.user.user_metadata ?? {};
+        const metadata = user.user_metadata ?? {};
 
         const suggestedName =
           metadata.full_name ??
@@ -53,18 +54,19 @@ export default function OnboardingPage() {
 
         setDisplayName(
           typeof suggestedName === "string"
-            ? suggestedName
+            ? suggestedName.slice(0, 40)
             : "",
         );
 
         setCheckingUser(false);
       } catch {
-        if (active) {
-          setError(
-            "We couldn't load your account. Please try again.",
-          );
-          setCheckingUser(false);
-        }
+        if (!active) return;
+
+        setError(
+          "We couldn't load your account. Please try again.",
+        );
+
+        setCheckingUser(false);
       }
     }
 
@@ -80,18 +82,27 @@ export default function OnboardingPage() {
   ) {
     event.preventDefault();
 
+    if (loading) return;
+
     setError(null);
 
-    if (displayName.trim().length < 2) {
+    const cleanDisplayName = displayName.trim();
+    const cleanUsername = username.trim().toLowerCase();
+
+    if (cleanDisplayName.length < 2) {
       setError(
         "Your display name must contain at least 2 characters.",
       );
       return;
     }
 
-    if (username.trim().length < 3) {
+    if (
+      cleanUsername.length < 3 ||
+      cleanUsername.length > 24 ||
+      !/^[a-z0-9_]+$/.test(cleanUsername)
+    ) {
       setError(
-        "Your username must contain at least 3 characters.",
+        "Your username must be 3–24 characters and contain only lowercase letters, numbers or underscores.",
       );
       return;
     }
@@ -100,8 +111,8 @@ export default function OnboardingPage() {
 
     try {
       const result = await completeOnboarding({
-        displayName,
-        username,
+        displayName: cleanDisplayName,
+        username: cleanUsername,
       });
 
       if (!result.success) {
@@ -125,11 +136,14 @@ export default function OnboardingPage() {
 
   if (checkingUser) {
     return (
-      <div className="flex justify-center py-12">
+      <div
+        className="flex justify-center py-12"
+        role="status"
+        aria-label="Loading account"
+      >
         <LoaderCircle
           size={26}
           className="animate-spin text-primary"
-          aria-label="Loading account"
         />
       </div>
     );
@@ -228,7 +242,8 @@ export default function OnboardingPage() {
                 setUsername(
                   event.target.value
                     .toLowerCase()
-                    .replace(/[^a-z0-9_]/g, ""),
+                    .replace(/[^a-z0-9_]/g, "")
+                    .slice(0, 24),
                 )
               }
               placeholder="yourusername"

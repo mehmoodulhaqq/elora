@@ -98,20 +98,20 @@ export async function completeOnboarding(
       };
     }
 
-    // Create or update the authenticated user's profile.
+    // Update the profile created by the database signup trigger.
 
-    const { error: saveError } = await supabase
+    const {
+      data: updatedProfile,
+      error: saveError,
+    } = await supabase
       .from("profiles")
-      .upsert(
-        {
-          id: user.id,
-          display_name: displayName,
-          username,
-        },
-        {
-          onConflict: "id",
-        },
-      );
+      .update({
+        display_name: displayName,
+        username,
+      })
+      .eq("id", user.id)
+      .select("id")
+      .maybeSingle();
 
     if (saveError) {
       if (saveError.code === "23505") {
@@ -124,6 +124,13 @@ export async function completeOnboarding(
       return {
         success: false,
         error: "We couldn't save your profile. Please try again.",
+      };
+    }
+
+    if (!updatedProfile) {
+      return {
+        success: false,
+        error: "Your profile could not be found. Please try again.",
       };
     }
 

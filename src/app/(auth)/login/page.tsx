@@ -62,6 +62,36 @@ export default function LoginPage() {
     );
   }
 
+  async function getPostLoginPath() {
+    const supabase = createClient();
+
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      throw new Error("Unable to verify your account.");
+    }
+
+    const { data: profile, error: profileError } =
+      await supabase
+        .from("profiles")
+        .select("username")
+        .eq("id", user.id)
+        .maybeSingle();
+
+    if (profileError) {
+      throw new Error("Unable to load your profile.");
+    }
+
+    if (!profile?.username) {
+      return "/onboarding";
+    }
+
+    return "/chats";
+  }
+
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
   ) {
@@ -105,11 +135,13 @@ export default function LoginPage() {
         return;
       }
 
-      router.replace("/chats");
+      const destination = await getPostLoginPath();
+
+      router.replace(destination);
       router.refresh();
     } catch {
       setError(
-        "We couldn't log you in. Please try again.",
+        "We couldn't complete your login. Please try again.",
       );
     } finally {
       setLoading(null);
@@ -123,12 +155,18 @@ export default function LoginPage() {
     try {
       const supabase = createClient();
 
+      const redirectUrl = new URL(
+        "/auth/callback",
+        getAppUrl(),
+      );
+
+      redirectUrl.searchParams.set("next", "/chats");
+
       const { error: googleError } =
         await supabase.auth.signInWithOAuth({
           provider: "google",
           options: {
-            redirectTo:
-              `${getAppUrl()}/auth/callback?next=/chats`,
+            redirectTo: redirectUrl.toString(),
           },
         });
 
@@ -280,7 +318,6 @@ export default function LoginPage() {
                 size={18}
                 className="animate-spin"
               />
-
               Logging in...
             </>
           ) : (
@@ -296,7 +333,6 @@ export default function LoginPage() {
 
       <p className="text-center text-sm text-muted-foreground">
         Don't have an account?{" "}
-
         <Link
           href="/register"
           className="font-semibold text-primary hover:underline"

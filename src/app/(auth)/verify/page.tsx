@@ -1,42 +1,66 @@
 
+"use client";
+
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import {
+  AlertCircle,
   ArrowRight,
+  CheckCircle2,
+  LoaderCircle,
   MailCheck,
   ShieldCheck,
 } from "lucide-react";
 
+import { resendSignupVerification } from "@/app/actions/auth";
 
-/* ==========================================
-   ELORA — EMAIL VERIFICATION PAGE
-   File #30
-   ========================================== */
+function VerifyContent() {
+  const searchParams = useSearchParams();
+  const email = searchParams.get("email")?.trim() ?? "";
 
-interface VerifyPageProps {
-  searchParams: Promise<{
-    email?: string;
-  }>;
-}
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
+  async function handleResend() {
+    if (!email || loading) return;
 
-export default async function VerifyPage({
-  searchParams,
-}: VerifyPageProps) {
-  const params = await searchParams;
+    setLoading(true);
+    setMessage(null);
+    setError(null);
 
-  const email = params.email?.trim() ?? "";
+    try {
+      const result = await resendSignupVerification(email);
 
+      if (!result.success) {
+        setError(
+          result.error ??
+            "We couldn't resend the verification email. Please try again.",
+        );
+        return;
+      }
+
+      setMessage(
+        "A new verification email has been sent. Please check your inbox.",
+      );
+    } catch {
+      setError(
+        "Something went wrong. Please try again later.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="space-y-7 text-center">
-
       {/* Icon */}
 
       <div className="mx-auto flex size-20 items-center justify-center rounded-3xl bg-primary/10 text-primary">
         <MailCheck size={38} strokeWidth={1.7} />
       </div>
-
 
       {/* Heading */}
 
@@ -52,7 +76,6 @@ export default async function VerifyPage({
         </p>
       </div>
 
-
       {/* Email address */}
 
       {email && (
@@ -67,11 +90,9 @@ export default async function VerifyPage({
         </div>
       )}
 
-
       {/* Instructions */}
 
       <div className="space-y-4 rounded-xl bg-surface-muted p-4 text-left">
-
         <div className="flex items-start gap-3">
           <ShieldCheck
             size={18}
@@ -91,7 +112,6 @@ export default async function VerifyPage({
           </div>
         </div>
 
-
         <div className="flex items-start gap-3">
           <MailCheck
             size={18}
@@ -109,9 +129,64 @@ export default async function VerifyPage({
             </p>
           </div>
         </div>
-
       </div>
 
+      {/* Resend feedback */}
+
+      {message && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3 text-left text-sm text-foreground"
+        >
+          <CheckCircle2
+            size={18}
+            className="mt-0.5 shrink-0 text-primary"
+          />
+          <p>{message}</p>
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-left text-sm text-destructive"
+        >
+          <AlertCircle
+            size={18}
+            className="mt-0.5 shrink-0"
+          />
+          <p>{error}</p>
+        </div>
+      )}
+
+      {/* Resend verification */}
+
+      {email && (
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            Didn't receive the email?
+          </p>
+
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-primary transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? (
+              <>
+                <LoaderCircle
+                  size={16}
+                  className="animate-spin"
+                />
+                Sending...
+              </>
+            ) : (
+              "Resend verification email"
+            )}
+          </button>
+        </div>
+      )}
 
       {/* Continue to login */}
 
@@ -122,7 +197,6 @@ export default async function VerifyPage({
         Continue to login
         <ArrowRight size={17} />
       </Link>
-
 
       {/* Back to registration */}
 
@@ -141,7 +215,23 @@ export default async function VerifyPage({
           Back to welcome
         </Link>
       </div>
-
     </div>
+  );
+}
+
+export default function VerifyPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex justify-center py-12">
+          <LoaderCircle
+            size={24}
+            className="animate-spin text-primary"
+          />
+        </div>
+      }
+    >
+      <VerifyContent />
+    </Suspense>
   );
 }
