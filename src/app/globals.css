@@ -1,26 +1,554 @@
+
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ==========================================
+   ELORA — GLOBAL DESIGN SYSTEM
+   Tailwind CSS v4
+   ========================================== */
+
+/* ==========================================
+   TAILWIND THEME INTEGRATION
+   ========================================== */
 
 @theme inline {
+  /* Typography */
+  --font-sans: var(--font-family-sans);
+  --font-heading: var(--font-family-heading);
+  --font-mono: var(--font-family-mono);
+
+  --text-xs: var(--font-size-xs);
+  --text-sm: var(--font-size-sm);
+  --text-base: var(--font-size-base);
+  --text-lg: var(--font-size-lg);
+  --text-xl: var(--font-size-xl);
+  --text-2xl: var(--font-size-2xl);
+  --text-3xl: var(--font-size-3xl);
+  --text-4xl: var(--font-size-4xl);
+
+  /* General colors */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-muted: var(--surface-muted);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  /* Borders and inputs */
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Brand colors */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  /* Status colors */
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
+  /* Application navigation */
+  --color-sidebar: var(--sidebar);
+  --color-nav-active: var(--nav-active);
+
+  /* Messaging */
+  --color-chat-incoming: var(--chat-incoming);
+  --color-chat-incoming-foreground: var(--chat-incoming-foreground);
+  --color-chat-outgoing: var(--chat-outgoing);
+  --color-chat-outgoing-foreground: var(--chat-outgoing-foreground);
+
+  /* Border radius */
+  --radius-sm: calc(var(--radius-base) - 4px);
+  --radius-md: calc(var(--radius-base) - 2px);
+  --radius-lg: var(--radius-base);
+  --radius-xl: calc(var(--radius-base) + 4px);
+  --radius-2xl: calc(var(--radius-base) + 8px);
+
+  /* Shadows */
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ==========================================
+   SHARED DESIGN FOUNDATION
+   ========================================== */
+
+:root,
+[data-theme="default"] {
+  color-scheme: light;
+
+  /* Typography */
+  --font-family-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --font-family-heading: var(--font-family-sans);
+  --font-family-mono:
+    "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.875rem;
+  --font-size-4xl: 2.25rem;
+
+  /* General surfaces */
+  --background: #f7f7fb;
+  --foreground: #252438;
+
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-muted: #f0eff6;
+
+  /* Text hierarchy */
+  --muted: #efedf5;
+  --muted-foreground: #777589;
+
+  /* Borders and focus */
+  --border: #e5e3ed;
+  --input: #e1dfeb;
+  --ring: #8277df;
+
+  /* Brand and interactive colors */
+  --primary: #6558d3;
+  --primary-foreground: #ffffff;
+
+  --secondary: #ece9ff;
+  --secondary-foreground: #5145a8;
+
+  --accent: #eeecff;
+  --accent-foreground: #5145a8;
+
+  /* Status colors */
+  --destructive: #d94f64;
+  --success: #16845b;
+  --warning: #b7791f;
+  --info: #3975c6;
+
+  /* Application navigation */
+  --sidebar: #f0eff7;
+  --nav-active: #e6e2ff;
+
+  /* Messaging */
+  --chat-incoming: #ffffff;
+  --chat-incoming-foreground: #252438;
+
+  --chat-outgoing: #e9e5ff;
+  --chat-outgoing-foreground: #302b50;
+
+  /* Shape */
+  --radius-base: 14px;
+
+  /* Elevation */
+  --elevation-sm: 0 1px 2px rgb(25 20 50 / 5%);
+  --elevation-md: 0 4px 16px rgb(25 20 50 / 7%);
+  --elevation-lg: 0 12px 32px rgb(25 20 50 / 10%);
+
+  /* Motion */
+  --transition-fast: 150ms ease;
+  --transition-normal: 220ms ease;
+  --transition-slow: 350ms ease;
+}
+
+/* ==========================================
+   THEME 2 — MIDNIGHT
+   ========================================== */
+
+[data-theme="midnight"] {
+  color-scheme: dark;
+
+  --background: #11121e;
+  --foreground: #f1efff;
+
+  --surface: #191a29;
+  --surface-elevated: #202135;
+  --surface-muted: #25263b;
+
+  --muted: #292a40;
+  --muted-foreground: #a3a2ba;
+
+  --border: #34354c;
+  --input: #3b3c55;
+  --ring: #9b8cff;
+
+  --primary: #9686ff;
+  --primary-foreground: #171428;
+
+  --secondary: #302c4e;
+  --secondary-foreground: #d2caff;
+
+  --accent: #302c4e;
+  --accent-foreground: #d2caff;
+
+  --destructive: #ff7588;
+  --success: #53c99b;
+  --warning: #e9b65d;
+  --info: #76aaff;
+
+  --sidebar: #171827;
+  --nav-active: #302c4e;
+
+  --chat-incoming: #25263a;
+  --chat-incoming-foreground: #f1efff;
+
+  --chat-outgoing: #40366b;
+  --chat-outgoing-foreground: #f5f1ff;
+
+  --elevation-sm: 0 1px 3px rgb(0 0 0 / 15%);
+  --elevation-md: 0 4px 18px rgb(0 0 0 / 20%);
+  --elevation-lg: 0 12px 32px rgb(0 0 0 / 30%);
+}
+
+/* ==========================================
+   THEME 3 — FOREST
+   ========================================== */
+
+[data-theme="forest"] {
+  color-scheme: light;
+
+  --background: #f3f6f1;
+  --foreground: #253329;
+
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-muted: #eaf0e8;
+
+  --muted: #e5ece3;
+  --muted-foreground: #718073;
+
+  --border: #dce6da;
+  --input: #d3dfd1;
+  --ring: #668e6e;
+
+  --primary: #477c57;
+  --primary-foreground: #ffffff;
+
+  --secondary: #e0eee2;
+  --secondary-foreground: #315b3e;
+
+  --accent: #e5f0e5;
+  --accent-foreground: #315b3e;
+
+  --destructive: #c94f55;
+  --success: #397b4c;
+  --warning: #a87529;
+  --info: #487ca6;
+
+  --sidebar: #eaf0e8;
+  --nav-active: #dcebdd;
+
+  --chat-incoming: #ffffff;
+  --chat-incoming-foreground: #253329;
+
+  --chat-outgoing: #dcebdd;
+  --chat-outgoing-foreground: #284331;
+}
+
+/* ==========================================
+   THEME 4 — ROSE
+   ========================================== */
+
+[data-theme="rose"] {
+  color-scheme: light;
+
+  --background: #fff6f7;
+  --foreground: #38272e;
+
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-muted: #f9ebef;
+
+  --muted: #f5e6eb;
+  --muted-foreground: #8c747e;
+
+  --border: #eedde3;
+  --input: #e8d4dc;
+  --ring: #d77998;
+
+  --primary: #c65d83;
+  --primary-foreground: #ffffff;
+
+  --secondary: #f7e2e9;
+  --secondary-foreground: #91425f;
+
+  --accent: #f9e9ee;
+  --accent-foreground: #91425f;
+
+  --destructive: #d64d61;
+  --success: #43866a;
+  --warning: #b17b38;
+  --info: #527eae;
+
+  --sidebar: #f8edf1;
+  --nav-active: #f3dce5;
+
+  --chat-incoming: #ffffff;
+  --chat-incoming-foreground: #38272e;
+
+  --chat-outgoing: #f7e0e9;
+  --chat-outgoing-foreground: #573344;
+}
+
+/* ==========================================
+   THEME 5 — SUNSET
+   ========================================== */
+
+[data-theme="sunset"] {
+  color-scheme: light;
+
+  --background: #fff7f0;
+  --foreground: #382c26;
+
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-muted: #f9eee4;
+
+  --muted: #f4e7dc;
+  --muted-foreground: #8a786c;
+
+  --border: #eddfd2;
+  --input: #e8d6c6;
+  --ring: #e49a62;
+
+  --primary: #d97745;
+  --primary-foreground: #ffffff;
+
+  --secondary: #f8e5d6;
+  --secondary-foreground: #9b542e;
+
+  --accent: #faeadf;
+  --accent-foreground: #9b542e;
+
+  --destructive: #d84f54;
+  --success: #4c855d;
+  --warning: #b77b2c;
+  --info: #4b7fa8;
+
+  --sidebar: #f8eee5;
+  --nav-active: #f6e1d0;
+
+  --chat-incoming: #ffffff;
+  --chat-incoming-foreground: #382c26;
+
+  --chat-outgoing: #f8e3d4;
+  --chat-outgoing-foreground: #573a2c;
+}
+
+/* ==========================================
+   THEME 6 — LAVENDER
+   ========================================== */
+
+[data-theme="lavender"] {
+  color-scheme: light;
+
+  --background: #f8f5ff;
+  --foreground: #302941;
+
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-muted: #f0ebfa;
+
+  --muted: #ece6f7;
+  --muted-foreground: #7d748e;
+
+  --border: #e5ddef;
+  --input: #dcd3e9;
+  --ring: #9b83d5;
+
+  --primary: #8265c4;
+  --primary-foreground: #ffffff;
+
+  --secondary: #eee6fb;
+  --secondary-foreground: #634a9e;
+
+  --accent: #f0eafd;
+  --accent-foreground: #634a9e;
+
+  --destructive: #d65370;
+  --success: #4c896e;
+  --warning: #b47d37;
+  --info: #587fb8;
+
+  --sidebar: #f0ebf8;
+  --nav-active: #e8def8;
+
+  --chat-incoming: #ffffff;
+  --chat-incoming-foreground: #302941;
+
+  --chat-outgoing: #eae1fa;
+  --chat-outgoing-foreground: #42345e;
+}
+
+/* ==========================================
+   GLOBAL ELEMENT STYLES
+   ========================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 1rem;
 }
 
 body {
-  background: var(--background);
+  min-height: 100vh;
+  margin: 0;
+
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  transition:
+    background-color var(--transition-normal),
+    color var(--transition-normal);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-family-heading);
+}
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-family-mono);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+::selection {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* ==========================================
+   ACCESSIBILITY
+   ========================================== */
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================
+   SHARED SCROLLBAR
+   ========================================== */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--input);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
+
+/* ==========================================
+   SHARED UTILITY CLASSES
+   ========================================== */
+
+.app-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+
+.app-surface {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-base);
+}
+
+.app-elevated {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-base);
+  box-shadow: var(--elevation-md);
+}
+
+.text-balance {
+  text-wrap: balance;
 }

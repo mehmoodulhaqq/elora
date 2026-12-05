@@ -9,18 +9,48 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.12",
+    "@reduxjs/toolkit": "^2.16.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tanstack/react-query": "^5.108.5",
+    "canvas-confetti": "^1.9.4",
+    "date-fns": "^4.4.0",
+    "emoji-picker-react": "^5.1.4",
+    "lucide-react": "^1.88.0",
+    "motion": "^15.0.1",
     "next": "16.5.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-dropzone": "^20.2.1",
+    "react-easy-crop": "^6.2.5",
+    "react-hook-form": "^7.92.0",
+    "react-redux": "^9.3.1",
+    "react-virtuoso": "^4.18.24",
+    "sonner": "^2.0.8",
+    "wavesurfer.js": "^8.1.1",
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "jsdom": "^28.1.0",
+    "msw": "^3.0.9",
+    "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }
