@@ -1,0 +1,19 @@
+
+{
+  "id": "/",
+  "name": "Elora",
+  "short_name": "Elora",
+  "description": "Connect, communicate and share moments with the people who matter.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f7fb",
+  "theme_color": "#6558d3",
+  "categories": [
+    "communication",
+    "social"
+  ],
+  "prefer_related_applications": false
+}
