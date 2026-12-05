@@ -1,7 +1,11 @@
+
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
+
+  // Only run Playwright spec files, not Vitest test files.
+  testMatch: "**/*.spec.ts",
 
   fullyParallel: true,
 

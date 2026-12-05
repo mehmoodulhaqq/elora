@@ -1,87 +1,91 @@
 
-/* ==========================================
-   ELORA — CALL REALTIME SECURITY
-   Additional migration for WebRTC signaling
-   ========================================== */
+/* ============================================================
+   ELORA — CALL REALTIME AUTHORIZATION
+   Requires: Initial Database Schema
 
--- Only members of a direct conversation can
--- initiate calls in that conversation.
+   Creates private Realtime Broadcast authorization
+   for authenticated participants in active calls.
 
-drop policy if exists "Users can initiate calls"
-on public.calls;
-
-create policy "Conversation members can initiate calls"
-on public.calls
-for insert
-to authenticated
-with check (
-  initiated_by = (select auth.uid())
-  and conversation_id is not null
-  and private.is_conversation_member(conversation_id)
-);
+   Channel topic:
+   elora-call:<call-uuid>
+   ============================================================ */
 
 
--- Only the call initiator can register participants,
--- and every participant must belong to the conversation.
+/* ============================================================
+   1. REMOVE PREVIOUS ELORA REALTIME POLICIES
+   ============================================================ */
 
-drop policy if exists "Users can join calls"
-on public.call_participants;
+drop policy if exists
+  "Call participants can receive call broadcasts"
+on realtime.messages;
 
-create policy "Initiators can register conversation participants"
-on public.call_participants
-for insert
-to authenticated
-with check (
-  exists (
-    select 1
-    from public.calls c
-    where c.id = call_id
-      and c.initiated_by = (select auth.uid())
-      and c.conversation_id is not null
-      and private.is_conversation_member(c.conversation_id)
-      and exists (
-        select 1
-        from public.conversation_members cm
-        where cm.conversation_id = c.conversation_id
-          and cm.user_id = call_participants.user_id
-      )
-  )
-);
+drop policy if exists
+  "Call participants can send call broadcasts"
+on realtime.messages;
 
 
--- Only registered call participants can receive
--- private Broadcast messages for that call.
+/* ============================================================
+   2. RECEIVE BROADCASTS
 
-create policy "Call participants can receive private broadcasts"
+   A user can receive broadcasts only when:
+   - The message is a Broadcast.
+   - The topic matches an existing call.
+   - The user is a registered participant.
+   - The call is initiated, ringing, or active.
+   ============================================================ */
+
+create policy "Call participants can receive call broadcasts"
 on realtime.messages
 for select
 to authenticated
 using (
   extension = 'broadcast'
+
   and exists (
     select 1
-    from public.call_participants cp
-    where cp.call_id::text =
-      split_part(realtime.topic(), ':', 2)
-      and cp.user_id = (select auth.uid())
+    from public.calls c
+    where realtime.topic() = 'elora-call:' || c.id::text
+
+      and c.status in (
+        'initiated',
+        'ringing',
+        'active'
+      )
+
+      and private.is_call_participant(c.id)
   )
 );
 
 
--- Only registered call participants can send
--- private Broadcast messages for that call.
+/* ============================================================
+   3. SEND BROADCASTS
 
-create policy "Call participants can send private broadcasts"
+   Apply the same authorization rules to outgoing broadcasts.
+   ============================================================ */
+
+create policy "Call participants can send call broadcasts"
 on realtime.messages
 for insert
 to authenticated
 with check (
   extension = 'broadcast'
+
   and exists (
     select 1
-    from public.call_participants cp
-    where cp.call_id::text =
-      split_part(realtime.topic(), ':', 2)
-      and cp.user_id = (select auth.uid())
+    from public.calls c
+    where realtime.topic() = 'elora-call:' || c.id::text
+
+      and c.status in (
+        'initiated',
+        'ringing',
+        'active'
+      )
+
+      and private.is_call_participant(c.id)
   )
 );
+
+
+/* ============================================================
+   END OF ELORA CALL REALTIME AUTHORIZATION
+   ============================================================ */

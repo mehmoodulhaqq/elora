@@ -41,3 +41,7 @@ yarn-error.log*
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+#  Playwright generated files
+/playwright-report/
+/test-results/
