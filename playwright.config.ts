@@ -4,16 +4,15 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests",
 
-  // Only run Playwright spec files, not Vitest test files.
+  // Only run Playwright spec files, not Vitest tests.
   testMatch: "**/*.spec.ts",
 
-  fullyParallel: true,
+  // Run tests one at a time.
+  fullyParallel: false,
+  workers: 1,
 
   forbidOnly: Boolean(process.env.CI),
-
   retries: process.env.CI ? 2 : 0,
-
-  workers: process.env.CI ? 1 : undefined,
 
   reporter: "html",
 
@@ -26,7 +25,9 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+      },
     },
   ],
 
