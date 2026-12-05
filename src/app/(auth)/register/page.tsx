@@ -1,3 +1,4 @@
+
 "use client";
 
 /* ==========================================
@@ -66,26 +67,23 @@ export default function RegisterPage() {
 
     try {
       const supabase = createClient();
-      const appUrl = getAppUrl();
 
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
-
-        options: {
-          emailRedirectTo: `${appUrl}/auth/callback?next=/onboarding`,
-        },
       });
 
       if (signUpError) {
-        throw signUpError;
+        setError(signUpError.message);
+        return;
       }
 
       /*
         If email confirmation is disabled,
         Supabase may immediately return a session.
 
-        Otherwise, the user must verify their email.
+        Otherwise, the user receives a six-digit
+        OTP that must be entered on the verification page.
       */
 
       if (data.session) {
@@ -185,20 +183,18 @@ export default function RegisterPage() {
             <path
               fill="#4285F4"
               d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.72 7.18l7.62 5.91c4.45-4.1 7.14-10.13 7.14-17.56Z"
-              transform="translate(0 0)"
             />
             <path
               fill="#FBBC05"
               d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z"
-              transform="translate(0 0)"
             />
             <path
               fill="#34A853"
               d="M24 48c6.48 0 11.93-2.13 15.91-5.89l-7.62-5.91c-2.12 1.43-4.83 2.28-8.29 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"
-              transform="translate(0 0)"
             />
           </svg>
         )}
+
         Continue with Google
       </button>
 
