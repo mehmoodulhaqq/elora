@@ -1,49 +1,80 @@
-import type { ReactNode } from "react";
 
+import type { ReactNode } from "react";
+import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 
 interface AuthLayoutProps {
   children: ReactNode;
 }
 
-export default function AuthLayout({ children }: Readonly<AuthLayoutProps>) {
+/* ==========================================
+   ELORA — AUTHENTICATION LAYOUT
+   Rose Editorial design
+   ========================================== */
+
+export default function AuthLayout({
+  children,
+}: Readonly<AuthLayoutProps>) {
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
-      {/* Background decoration */}
+    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-background text-foreground">
+      {/* Ambient background decoration */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-40 -top-40 size-96 rounded-full bg-primary/5 blur-3xl"
+        className="pointer-events-none absolute -left-40 -top-48 -z-10 size-[480px] rounded-full bg-primary/[0.07] blur-[100px]"
       />
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-40 -right-40 size-96 rounded-full bg-accent blur-3xl"
+        className="pointer-events-none absolute -bottom-52 -right-40 -z-10 size-[520px] rounded-full bg-accent/70 blur-[110px]"
       />
 
-      {/* Branding */}
-      <header className="relative z-10 flex h-20 items-center px-5 sm:px-8 lg:px-12">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <MessageCircle size={22} />
-          </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,var(--background)_0%,transparent_75%)] opacity-80"
+      />
 
-          <div>
-            <p className="text-xl font-bold tracking-tight">Elora</p>
+      {/* Brand header */}
+      <header className="relative z-10 flex h-[76px] shrink-0 items-center justify-between px-5 sm:h-[88px] sm:px-8 lg:px-12">
+        <Link
+          href="/welcome"
+          aria-label="Elora home"
+          className="group inline-flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+        >
+          <span className="flex size-10 items-center justify-center rounded-[14px] bg-primary text-primary-foreground shadow-md shadow-primary/15 transition-transform duration-200 group-hover:-translate-y-0.5 sm:size-11">
+            <MessageCircle
+              size={22}
+              strokeWidth={1.9}
+              aria-hidden="true"
+            />
+          </span>
 
-            <p className="text-[11px] text-muted-foreground">Stay connected</p>
-          </div>
-        </div>
+          <span className="flex flex-col">
+            <span className="text-[21px] font-semibold tracking-[-0.055em] text-foreground">
+              Elora
+            </span>
+            <span className="mt-[-2px] text-[10px] font-medium tracking-[0.12em] text-muted-foreground">
+              STAY CONNECTED
+            </span>
+          </span>
+        </Link>
+
+        <span className="hidden text-xs font-medium text-muted-foreground sm:block">
+          A space for your people
+        </span>
       </header>
 
       {/* Authentication content */}
-      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
-        <div className="w-full max-w-md">{children}</div>
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 pb-10 pt-5 sm:px-6 sm:pb-14 sm:pt-8">
+        <div className="w-full max-w-[440px]">
+          {children}
+        </div>
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 px-5 py-6 text-center">
-        <p className="text-xs text-muted-foreground">
-          Elora · Stay connected with the people who matter.
+      <footer className="relative z-10 shrink-0 px-5 pb-6 pt-2 sm:pb-7">
+        <p className="text-center text-[11px] leading-relaxed text-muted-foreground/80">
+          Elora <span className="mx-1.5 opacity-50">·</span>
+          Stay close to the people who matter.
         </p>
       </footer>
     </div>

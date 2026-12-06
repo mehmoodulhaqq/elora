@@ -1,16 +1,16 @@
+
 /* ==========================================
    ELORA — CHATS PAGE
    File #37
+   Rose Editorial redesign
    ========================================== */
+
+import { AlertCircle } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
 import { createSignedStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
 
 import Chats, { type ChatListItem } from "@/components/chats";
-
-// ==========================================
-// 1. PAGE
-// ==========================================
 
 export default async function ChatsPage() {
   const supabase = await createClient();
@@ -22,15 +22,23 @@ export default async function ChatsPage() {
 
   if (authError || !user) {
     return (
-      <div className="p-6 text-sm text-muted-foreground">
-        Your session could not be verified. Please sign in again.
+      <div className="mx-auto flex min-h-[420px] w-full max-w-5xl items-center justify-center px-5 py-12">
+        <div className="app-surface w-full max-w-md rounded-[26px] p-7 text-center shadow-sm sm:p-9">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+            <AlertCircle size={24} strokeWidth={1.8} />
+          </div>
+          <h1 className="mt-5 text-lg font-semibold tracking-tight">
+            Session verification failed
+          </h1>
+          <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
+            We couldn't verify your account. Please sign in again to view your conversations.
+          </p>
+        </div>
       </div>
     );
   }
 
-  // ========================================
   // 2. LOAD ACTIVE CONVERSATION MEMBERSHIPS
-  // ========================================
 
   const { data: memberships, error: membershipError } = await supabase
     .from("conversation_members")
@@ -42,11 +50,16 @@ export default async function ChatsPage() {
     console.error("Chats membership query failed:", membershipError);
 
     return (
-      <div className="p-6">
-        <div className="app-surface p-6">
-          <h2 className="font-semibold">Unable to load your chats</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Please refresh the page and try again.
+      <div className="mx-auto flex min-h-[420px] w-full max-w-5xl items-center justify-center px-5 py-12">
+        <div className="app-surface w-full max-w-md rounded-[26px] p-7 text-center shadow-sm sm:p-9">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+            <AlertCircle size={24} strokeWidth={1.8} />
+          </div>
+          <h1 className="mt-5 text-lg font-semibold tracking-tight">
+            Unable to load your chats
+          </h1>
+          <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
+            Something went wrong while retrieving your conversations. Please refresh the page and try again.
           </p>
         </div>
       </div>
@@ -61,9 +74,7 @@ export default async function ChatsPage() {
     (membership) => membership.conversation_id,
   );
 
-  // ========================================
   // 3. LOAD CONVERSATIONS AND MEMBERS
-  // ========================================
 
   const [conversationsResult, membersResult, messagesResult] =
     await Promise.all([
@@ -99,11 +110,16 @@ export default async function ChatsPage() {
     });
 
     return (
-      <div className="p-6">
-        <div className="app-surface p-6">
-          <h2 className="font-semibold">Unable to load your conversations</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Please try refreshing the page.
+      <div className="mx-auto flex min-h-[420px] w-full max-w-5xl items-center justify-center px-5 py-12">
+        <div className="app-surface w-full max-w-md rounded-[26px] p-7 text-center shadow-sm sm:p-9">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+            <AlertCircle size={24} strokeWidth={1.8} />
+          </div>
+          <h1 className="mt-5 text-lg font-semibold tracking-tight">
+            Unable to load conversations
+          </h1>
+          <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
+            We couldn't retrieve your chat information. Please refresh the page and try again.
           </p>
         </div>
       </div>
@@ -114,9 +130,7 @@ export default async function ChatsPage() {
   const conversationMembers = membersResult.data ?? [];
   const messages = messagesResult.data ?? [];
 
-  // ========================================
   // 4. FIND OTHER PARTICIPANTS
-  // ========================================
 
   const otherUserIds = [
     ...new Set(
@@ -141,14 +155,10 @@ export default async function ChatsPage() {
     (profiles ?? []).map((profile) => [profile.id, profile]),
   );
 
-  // ========================================
   // 5. GENERATE PRIVATE AVATAR URLS
-  // ========================================
 
   async function getAvatarUrl(path: string | null): Promise<string | null> {
-    if (!path) {
-      return null;
-    }
+    if (!path) return null;
 
     try {
       const result = await createSignedStorageUrl(
@@ -181,9 +191,7 @@ export default async function ChatsPage() {
 
   const avatarUrlMap = new Map(avatarEntries);
 
-  // ========================================
   // 6. FIND THE LATEST MESSAGE PER CONVERSATION
-  // ========================================
 
   const latestMessageMap = new Map<string, (typeof messages)[number]>();
 
@@ -193,9 +201,7 @@ export default async function ChatsPage() {
     }
   }
 
-  // ========================================
   // 7. CALCULATE UNREAD COUNTS
-  // ========================================
 
   const unreadEntries = await Promise.all(
     memberships.map(async (membership) => {
@@ -229,9 +235,7 @@ export default async function ChatsPage() {
     memberships.map((membership) => [membership.conversation_id, membership]),
   );
 
-  // ========================================
   // 8. PREPARE CHAT LIST DATA
-  // ========================================
 
   const chatItems: ChatListItem[] = conversations.map((conversation) => {
     const members = conversationMembers.filter(
@@ -247,7 +251,6 @@ export default async function ChatsPage() {
       );
 
     const latestMessage = latestMessageMap.get(conversation.id);
-
     const membership = membershipMap.get(conversation.id);
 
     const directProfile =
@@ -317,9 +320,7 @@ export default async function ChatsPage() {
     };
   });
 
-  // ========================================
   // 9. SORT CONVERSATIONS
-  // ========================================
 
   chatItems.sort((a, b) => {
     if (a.pinned !== b.pinned) {
@@ -327,15 +328,12 @@ export default async function ChatsPage() {
     }
 
     const aTime = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
-
     const bTime = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
 
     return bTime - aTime;
   });
 
-  // ========================================
   // 10. RENDER
-  // ========================================
 
   return <Chats currentUserId={user.id} conversations={chatItems} />;
 }

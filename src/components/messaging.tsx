@@ -2,7 +2,7 @@
 
 /* ==========================================
    ELORA — MESSAGING COMPONENT
-   File #41
+   File #41 — Rose Editorial redesign
    ========================================== */
 
 import {
@@ -13,9 +13,9 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-
 import {
   Check,
+  CircleAlert,
   LoaderCircle,
   MessageCircle,
   Send,
@@ -27,18 +27,10 @@ import {
   markConversationReadAction,
   sendMessageAction,
 } from "@/app/actions/chat";
-
 import { getSafeErrorMessage } from "@/lib/validation-errors";
-
 import { createClient } from "@/lib/supabase/client";
-
 import { subscribeToConversationMessages } from "@/lib/supabase/realtime";
-
 import type { Message } from "@/types";
-
-// ==========================================
-// 1. TYPES
-// ==========================================
 
 type MessageItem = Pick<
   Message,
@@ -55,28 +47,18 @@ type MessageItem = Pick<
 interface MessagingProps {
   conversationId: string;
   currentUserId: string;
+  conversationType?: string;
+  senderNames?: Record<string, string>;
 }
 
 type ConnectionState = "connecting" | "connected" | "disconnected";
 
-// ==========================================
-// 2. CONSTANTS
-// ==========================================
-
 const MESSAGE_LIMIT = 100;
 const MESSAGE_MAX_LENGTH = 5000;
 
-// ==========================================
-// 3. DATE HELPERS
-// ==========================================
-
 function formatMessageTime(value: string): string {
   const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
+  if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat(undefined, {
     hour: "numeric",
     minute: "2-digit",
@@ -85,44 +67,38 @@ function formatMessageTime(value: string): string {
 
 function formatMessageDate(value: string): string {
   const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
 
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
 
   return new Intl.DateTimeFormat(undefined, {
     weekday: "long",
     day: "numeric",
     month: "long",
-    year: "numeric",
+    year:
+      date.getFullYear() === today.getFullYear() ? undefined : "numeric",
   }).format(date);
 }
 
 function isSameCalendarDay(first: string, second: string): boolean {
-  const firstDate = new Date(first);
-  const secondDate = new Date(second);
-
+  const a = new Date(first);
+  const b = new Date(second);
   return (
-    firstDate.getFullYear() === secondDate.getFullYear() &&
-    firstDate.getMonth() === secondDate.getMonth() &&
-    firstDate.getDate() === secondDate.getDate()
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
   );
 }
 
-// ==========================================
-// 4. MESSAGE CONTENT
-// ==========================================
-
 function getMessageContent(message: MessageItem): string {
-  if (message.deleted_at) {
-    return "This message was deleted";
-  }
+  if (message.deleted_at) return "This message was deleted";
+  if (message.body?.trim()) return message.body;
 
-  if (message.body?.trim()) {
-    return message.body;
-  }
-
-  const previews: Record<string, string> = {
+  const labels: Record<string, string> = {
     image: "Photo",
     video: "Video",
     audio: "Voice message",
@@ -131,26 +107,8 @@ function getMessageContent(message: MessageItem): string {
     ai: "Elora AI message",
     text: "Message",
   };
-
-  return previews[message.message_type] ?? "Message";
+  return labels[message.message_type] ?? "Message";
 }
-
-// ==========================================
-// 5. MESSAGE STATUS
-// ==========================================
-
-function MessageStatus({ edited }: { edited: boolean }) {
-  return (
-    <span className="inline-flex items-center gap-1 text-[10px] opacity-65">
-      {edited && <span>Edited</span>}
-      <Check size={13} aria-label="Sent" />
-    </span>
-  );
-}
-
-// ==========================================
-// 6. MESSAGE BUBBLE
-// ==========================================
 
 function MessageBubble({
   message,
@@ -161,34 +119,31 @@ function MessageBubble({
   message: MessageItem;
   ownMessage: boolean;
   showSender: boolean;
-  senderName: string | null;
+  senderName?: string;
 }) {
   const deleted = Boolean(message.deleted_at);
 
   return (
     <article
-      className={[
-        "flex w-full",
-        ownMessage ? "justify-end" : "justify-start",
-      ].join(" ")}
+      className={`flex w-full ${ownMessage ? "justify-end" : "justify-start"}`}
     >
       <div
         className={[
-          "max-w-[88%] rounded-2xl px-4 py-3 sm:max-w-[75%]",
+          "group max-w-[88%] rounded-[21px] px-3.5 py-2.5 shadow-sm shadow-foreground/[0.025] sm:max-w-[76%] sm:px-4 sm:py-3",
           ownMessage
-            ? "rounded-br-md bg-chat-outgoing text-chat-outgoing-foreground"
-            : "rounded-bl-md border border-border bg-chat-incoming text-chat-incoming-foreground",
+            ? "rounded-br-[7px] bg-chat-outgoing text-chat-outgoing-foreground"
+            : "rounded-bl-[7px] border border-border/80 bg-chat-incoming text-chat-incoming-foreground",
         ].join(" ")}
       >
         {showSender && senderName && (
-          <p className="mb-1 text-[11px] font-semibold text-primary">
+          <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-primary">
             {senderName}
           </p>
         )}
 
         <p
           className={[
-            "whitespace-pre-wrap break-words text-sm leading-relaxed",
+            "whitespace-pre-wrap break-words text-[13px] leading-[1.65] sm:text-sm",
             deleted ? "italic opacity-60" : "",
           ].join(" ")}
         >
@@ -198,13 +153,19 @@ function MessageBubble({
         <div className="mt-1.5 flex items-center justify-end gap-2">
           <time
             dateTime={message.created_at}
-            className="text-[10px] opacity-60"
+            className="text-[10px] tabular-nums opacity-60"
           >
             {formatMessageTime(message.created_at)}
           </time>
 
           {ownMessage && !deleted && (
-            <MessageStatus edited={Boolean(message.edited_at)} />
+            <span
+              className="inline-flex items-center gap-1 text-[10px] opacity-70"
+              title="Message sent"
+            >
+              {message.edited_at && <span>Edited</span>}
+              <Check size={13} strokeWidth={2} aria-label="Sent" />
+            </span>
           )}
 
           {!ownMessage && message.edited_at && !deleted && (
@@ -216,37 +177,28 @@ function MessageBubble({
   );
 }
 
-// ==========================================
-// 7. MESSAGING COMPONENT
-// ==========================================
-
 export default function Messaging({
   conversationId,
   currentUserId,
+  conversationType = "direct",
+  senderNames = {},
 }: MessagingProps) {
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [messageText, setMessageText] = useState("");
-
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-
   const [connectionState, setConnectionState] =
     useState<ConnectionState>("connecting");
-
   const [error, setError] = useState<string | null>(null);
 
+  const historyRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
   const mountedRef = useRef(true);
-
-  // ========================================
-  // 8. LOAD RECENT MESSAGES
-  // ========================================
+  const shouldStickToBottomRef = useRef(true);
 
   const refreshMessages = useCallback(async () => {
     const supabase = createClient();
-
     const { data, error: queryError } = await supabase
       .from("messages")
       .select(
@@ -256,61 +208,37 @@ export default function Messaging({
       .order("created_at", { ascending: false })
       .limit(MESSAGE_LIMIT);
 
-    if (queryError) {
-      throw new Error(queryError.message);
-    }
+    if (queryError) throw new Error(queryError.message);
 
-    const orderedMessages = [...(data ?? [])].reverse();
-
+    const ordered = [...(data ?? [])].reverse();
     if (mountedRef.current) {
-      setMessages(orderedMessages);
+      setMessages(ordered);
       setError(null);
     }
-
-    return orderedMessages;
+    return ordered;
   }, [conversationId]);
 
-  // ========================================
-  // 9. MARK CONVERSATION AS READ
-  // ========================================
-
   const markAsRead = useCallback(async () => {
-    if (document.visibilityState !== "visible") {
-      return;
-    }
-
+    if (document.visibilityState !== "visible") return;
     const result = await markConversationReadAction(conversationId);
-
     if (!result.success) {
       console.error("Could not update conversation read status:", result.error);
     }
   }, [conversationId]);
 
-  // ========================================
-  // 10. INITIAL LOAD AND REALTIME
-  // ========================================
-
   useEffect(() => {
     mountedRef.current = true;
-
-    const supabase = createClient();
-
     let active = true;
+    const supabase = createClient();
 
     async function initialize() {
       try {
         await refreshMessages();
-
-        if (!active) {
-          return;
-        }
-
+        if (!active) return;
         setLoading(false);
-
         await markAsRead();
       } catch (loadError) {
         console.error("Conversation messages could not be loaded:", loadError);
-
         if (active) {
           setError(
             getSafeErrorMessage(
@@ -318,7 +246,6 @@ export default function Messaging({
               "Messages could not be loaded. Please try again.",
             ),
           );
-
           setLoading(false);
         }
       }
@@ -337,13 +264,9 @@ export default function Messaging({
           });
       },
       (status) => {
-        if (!active) {
-          return;
-        }
-
-        if (status === "SUBSCRIBED") {
-          setConnectionState("connected");
-        } else if (
+        if (!active) return;
+        if (status === "SUBSCRIBED") setConnectionState("connected");
+        else if (
           status === "CHANNEL_ERROR" ||
           status === "TIMED_OUT" ||
           status === "CLOSED"
@@ -356,16 +279,12 @@ export default function Messaging({
     );
 
     function handleVisibilityChange() {
-      if (document.visibilityState === "visible") {
-        void refreshMessages()
-          .then(() => markAsRead())
-          .catch((visibilityError) => {
-            console.error(
-              "Could not refresh messages after returning to the tab:",
-              visibilityError,
-            );
-          });
-      }
+      if (document.visibilityState !== "visible") return;
+      void refreshMessages()
+        .then(() => markAsRead())
+        .catch((visibilityError) => {
+          console.error("Could not refresh messages after returning:", visibilityError);
+        });
     }
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -373,67 +292,54 @@ export default function Messaging({
     return () => {
       active = false;
       mountedRef.current = false;
-
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-
       void supabase.removeChannel(channel);
     };
   }, [conversationId, markAsRead, refreshMessages]);
 
-  // ========================================
-  // 11. SCROLL TO LATEST MESSAGE
-  // ========================================
-
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "end",
-    });
+    if (!shouldStickToBottomRef.current) return;
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
 
-  // ========================================
-  // 12. SEND MESSAGE
-  // ========================================
+  function handleHistoryScroll() {
+    const element = historyRef.current;
+    if (!element) return;
+    const distanceFromBottom =
+      element.scrollHeight - element.scrollTop - element.clientHeight;
+    shouldStickToBottomRef.current = distanceFromBottom < 120;
+  }
 
   async function handleSendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     const body = messageText.trim();
 
-    if (!body || sending) {
-      return;
-    }
-
+    if (!body || sending) return;
     if (body.length > MESSAGE_MAX_LENGTH) {
       setError(
         `Messages cannot exceed ${MESSAGE_MAX_LENGTH.toLocaleString()} characters.`,
       );
-
       return;
     }
 
+    shouldStickToBottomRef.current = true;
     setSending(true);
     setError(null);
 
     try {
       const result = await sendMessageAction(conversationId, body);
-
       if (!result.success) {
         setError(result.error ?? "Your message could not be sent.");
-
         return;
       }
 
       setMessageText("");
-
+      if (textareaRef.current) textareaRef.current.style.height = "auto";
       await refreshMessages();
-
       await markAsRead();
-
       textareaRef.current?.focus();
     } catch (sendError) {
       console.error("Message send failed:", sendError);
-
       setError(
         getSafeErrorMessage(
           sendError,
@@ -445,10 +351,6 @@ export default function Messaging({
     }
   }
 
-  // ========================================
-  // 13. KEYBOARD SHORTCUTS
-  // ========================================
-
   function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (
       event.key === "Enter" &&
@@ -456,72 +358,95 @@ export default function Messaging({
       !event.nativeEvent.isComposing
     ) {
       event.preventDefault();
-
       event.currentTarget.form?.requestSubmit();
     }
   }
 
-  // ========================================
-  // 14. RENDER
-  // ========================================
+  function handleComposerChange(value: string) {
+    setMessageText(value.slice(0, MESSAGE_MAX_LENGTH));
+    if (error) setError(null);
+
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = "auto";
+      textarea.style.height = `${Math.min(textarea.scrollHeight, 144)}px`;
+    }
+  }
+
+  const connectionLabel =
+    connectionState === "connected"
+      ? "Live connection"
+      : connectionState === "connecting"
+        ? "Connecting"
+        : "Reconnecting";
 
   return (
     <section
       aria-label="Conversation messages"
-      className="mt-4 flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface"
+      className="mt-4 flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[26px] border border-border/80 bg-surface shadow-sm shadow-foreground/[0.035] sm:mt-5"
     >
-      {/* Connection status */}
-
-      <div className="flex items-center justify-between border-b border-border px-4 py-2">
-        <span className="text-[11px] text-muted-foreground">
-          {connectionState === "connected"
-            ? "Live connection"
-            : connectionState === "connecting"
-              ? "Connecting..."
-              : "Reconnecting..."}
-        </span>
-
+      <div className="flex items-center justify-between border-b border-border/70 bg-surface/80 px-4 py-3 sm:px-5">
+        <div className="flex items-center gap-2.5">
+          <span
+            className={[
+              "size-2 rounded-full",
+              connectionState === "connected"
+                ? "bg-success"
+                : connectionState === "connecting"
+                  ? "animate-pulse bg-warning"
+                  : "bg-destructive",
+            ].join(" ")}
+          />
+          <span className="text-[11px] font-medium text-muted-foreground">
+            {connectionLabel}
+          </span>
+        </div>
         {connectionState === "connected" ? (
-          <Wifi size={14} className="text-success" aria-label="Connected" />
+          <Wifi
+            size={15}
+            className="text-success"
+            strokeWidth={1.8}
+            aria-label="Connected"
+          />
         ) : (
           <WifiOff
-            size={14}
-            className="text-warning"
+            size={15}
+            className="text-muted-foreground"
+            strokeWidth={1.8}
             aria-label="Connection unavailable"
           />
         )}
       </div>
 
-      {/* Message history */}
-
       <div
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-5"
+        ref={historyRef}
+        onScroll={handleHistoryScroll}
+        className="min-h-[300px] flex-1 space-y-4 overflow-y-auto overscroll-contain bg-surface px-3 py-5 sm:px-6 sm:py-6"
         aria-live="polite"
         aria-relevant="additions text"
       >
         {loading ? (
           <div className="flex min-h-[300px] items-center justify-center">
-            <LoaderCircle
-              size={24}
-              className="animate-spin text-primary"
-              aria-label="Loading messages"
-            />
+            <div className="flex items-center gap-3 rounded-full border border-border/70 bg-surface/90 px-4 py-2.5 text-xs text-muted-foreground shadow-sm">
+              <LoaderCircle size={16} className="animate-spin text-primary" />
+              Loading your conversation
+            </div>
           </div>
         ) : error && messages.length === 0 ? (
-          <div className="flex min-h-[300px] flex-col items-center justify-center text-center">
-            <MessageCircle size={28} className="text-muted-foreground" />
-
-            <p className="mt-3 text-sm font-medium">Unable to load messages</p>
-
-            <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+          <div className="flex min-h-[300px] flex-col items-center justify-center px-4 text-center">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-destructive/8 text-destructive">
+              <CircleAlert size={22} />
+            </div>
+            <h2 className="mt-4 text-sm font-semibold text-foreground">
+              Unable to load messages
+            </h2>
+            <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground">
               {error}
             </p>
-
             <button
               type="button"
               onClick={() => {
                 setLoading(true);
-
                 void refreshMessages()
                   .then(() => setError(null))
                   .catch((refreshError) => {
@@ -534,116 +459,115 @@ export default function Messaging({
                   })
                   .finally(() => setLoading(false));
               }}
-              className="mt-4 rounded-lg bg-secondary px-4 py-2 text-xs font-semibold text-secondary-foreground transition hover:opacity-80"
+              className="mt-4 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               Try again
             </button>
           </div>
         ) : messages.length === 0 ? (
-          <div className="flex min-h-[300px] flex-col items-center justify-center text-center">
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
-              <MessageCircle size={25} />
+          <div className="flex min-h-[300px] flex-col items-center justify-center px-4 text-center">
+            <div className="relative flex size-[66px] items-center justify-center rounded-[22px] border border-primary/10 bg-primary/[0.07] text-primary">
+              <MessageCircle size={28} strokeWidth={1.6} />
+              <span className="absolute -bottom-1 -right-1 size-4 rounded-full border-[3px] border-surface bg-primary/70" />
             </div>
-
-            <h2 className="mt-4 font-semibold">Start the conversation</h2>
-
-            <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-              Send your first message. It will appear here.
+            <h2 className="mt-5 text-sm font-semibold tracking-tight text-foreground">
+              A little space for a conversation
+            </h2>
+            <p className="mt-2 max-w-[260px] text-xs leading-relaxed text-muted-foreground">
+              Send the first message. Your conversation will grow here.
             </p>
           </div>
         ) : (
           messages.map((message, index) => {
-            const previousMessage = messages[index - 1];
-
+            const previous = messages[index - 1];
             const showDate =
-              !previousMessage ||
-              !isSameCalendarDay(
-                previousMessage.created_at,
-                message.created_at,
-              );
-
+              !previous ||
+              !isSameCalendarDay(previous.created_at, message.created_at);
             const ownMessage = message.sender_id === currentUserId;
+            const showSender =
+              conversationType === "group" && !ownMessage;
 
             return (
-              <div key={message.id} className="space-y-4">
+              <div key={message.id} className="space-y-3">
                 {showDate && (
                   <div className="flex justify-center py-2">
-                    <span className="rounded-full bg-surface-muted px-3 py-1 text-[11px] text-muted-foreground">
+                    <span className="rounded-full border border-border/70 bg-surface/90 px-3.5 py-1.5 text-[10px] font-medium tracking-wide text-muted-foreground shadow-sm">
                       {formatMessageDate(message.created_at)}
                     </span>
                   </div>
                 )}
-
                 <MessageBubble
                   message={message}
                   ownMessage={ownMessage}
-                  showSender={false}
-                  senderName={null}
+                  showSender={showSender}
+                  senderName={senderNames[message.sender_id] ?? "Member"}
                 />
               </div>
             );
           })
         )}
-
         <div ref={bottomRef} />
       </div>
-
-      {/* Error feedback */}
 
       {error && messages.length > 0 && (
         <div
           role="alert"
-          className="border-t border-destructive/20 bg-destructive/5 px-4 py-2 text-xs text-destructive"
+          className="flex items-start gap-2 border-t border-destructive/15 bg-destructive/[0.045] px-4 py-2.5 text-xs text-destructive sm:px-5"
         >
-          {error}
+          <CircleAlert size={14} className="mt-0.5 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
-      {/* Composer */}
-
       <form
         onSubmit={handleSendMessage}
-        className="flex items-end gap-2 border-t border-border p-3 sm:p-4"
+        className="border-t border-border/70 bg-surface/95 p-3 sm:px-5 sm:py-4"
       >
         <label htmlFor="message-composer" className="sr-only">
           Write a message
         </label>
-
-        <textarea
-          ref={textareaRef}
-          id="message-composer"
-          value={messageText}
-          onChange={(event) => {
-            setMessageText(event.target.value.slice(0, MESSAGE_MAX_LENGTH));
-
-            if (error) {
-              setError(null);
-            }
-          }}
-          onKeyDown={handleComposerKeyDown}
-          placeholder="Write a message..."
-          rows={1}
-          maxLength={MESSAGE_MAX_LENGTH}
-          disabled={sending}
-          className="max-h-36 min-h-11 flex-1 resize-y rounded-xl border border-input bg-surface-muted px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:opacity-60"
-        />
-
-        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="flex items-end gap-2 rounded-[20px] border border-input bg-surface-muted/65 p-1.5 transition focus-within:border-primary/45 focus-within:bg-surface focus-within:ring-4 focus-within:ring-primary/[0.07]">
+          <textarea
+            ref={textareaRef}
+            id="message-composer"
+            value={messageText}
+            onChange={(event) => handleComposerChange(event.target.value)}
+            onKeyDown={handleComposerKeyDown}
+            placeholder="Write a message..."
+            rows={1}
+            maxLength={MESSAGE_MAX_LENGTH}
+            disabled={sending}
+            className="max-h-36 min-h-10 flex-1 resize-none bg-transparent px-3 py-2.5 text-[13px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/80 disabled:opacity-60 sm:text-sm"
+          />
           <button
             type="submit"
             disabled={!messageText.trim() || sending}
             aria-label="Send message"
-            className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+            className="mb-0.5 flex size-10 shrink-0 items-center justify-center rounded-[14px] bg-primary text-primary-foreground shadow-sm shadow-primary/15 transition hover:-translate-y-0.5 hover:opacity-90 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             {sending ? (
-              <LoaderCircle size={18} className="animate-spin" />
+              <LoaderCircle size={17} className="animate-spin" />
             ) : (
-              <Send size={18} />
+              <Send size={17} strokeWidth={1.9} />
             )}
           </button>
+        </div>
 
-          <span className="text-[9px] text-muted-foreground">
-            {messageText.length}/{MESSAGE_MAX_LENGTH}
+        <div className="mt-2 flex items-center justify-between px-1">
+          <p className="text-[10px] text-muted-foreground">
+            Press <kbd className="rounded border border-border bg-surface-muted px-1 py-0.5 font-sans">Enter</kbd> to send
+            <span className="mx-1">·</span>
+            <kbd className="rounded border border-border bg-surface-muted px-1 py-0.5 font-sans">Shift + Enter</kbd> for a new line
+          </p>
+          <span
+            className={[
+              "text-[10px] tabular-nums",
+              messageText.length > MESSAGE_MAX_LENGTH * 0.9
+                ? "text-warning"
+                : "text-muted-foreground/70",
+            ].join(" ")}
+          >
+            {messageText.length.toLocaleString()}/{MESSAGE_MAX_LENGTH.toLocaleString()}
           </span>
         </div>
       </form>

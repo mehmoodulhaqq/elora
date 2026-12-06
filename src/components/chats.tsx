@@ -1,19 +1,25 @@
+
 "use client";
 
 /* ==========================================
    ELORA — CHATS COMPONENT
    File #38
+   Rose Editorial redesign
    ========================================== */
 
 import { useMemo, useState } from "react";
-
 import Link from "next/link";
 
-import { MessageCircle, Search, Users, Pin } from "lucide-react";
-
-// ==========================================
-// 1. TYPES
-// ==========================================
+import {
+  MessageCircle,
+  Search,
+  UsersRound,
+  Pin,
+  X,
+  Inbox,
+  MessageSquareText,
+  Filter,
+} from "lucide-react";
 
 export interface ChatListItem {
   id: string;
@@ -35,16 +41,12 @@ interface ChatsProps {
   conversations: ChatListItem[];
 }
 
-// ==========================================
-// 2. HELPERS
-// ==========================================
+// HELPERS
 
 function getInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
 
-  if (words.length === 0) {
-    return "?";
-  }
+  if (words.length === 0) return "?";
 
   return words
     .slice(0, 2)
@@ -54,18 +56,13 @@ function getInitials(name: string): string {
 }
 
 function formatChatTime(value: string | null): string {
-  if (!value) {
-    return "";
-  }
+  if (!value) return "";
 
   const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
+  if (Number.isNaN(date.getTime())) return "";
 
   const now = new Date();
-
   const isToday = date.toDateString() === now.toDateString();
 
   const yesterday = new Date(now);
@@ -80,9 +77,7 @@ function formatChatTime(value: string | null): string {
     }).format(date);
   }
 
-  if (isYesterday) {
-    return "Yesterday";
-  }
+  if (isYesterday) return "Yesterday";
 
   if (date.getFullYear() === now.getFullYear()) {
     return new Intl.DateTimeFormat(undefined, {
@@ -98,9 +93,7 @@ function formatChatTime(value: string | null): string {
   }).format(date);
 }
 
-// ==========================================
-// 3. AVATAR
-// ==========================================
+// AVATAR
 
 function ChatAvatar({
   name,
@@ -112,14 +105,13 @@ function ChatAvatar({
   group: boolean;
 }) {
   return (
-    <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
+    <div className="relative flex size-[54px] shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/10 bg-primary/10 text-sm font-semibold text-primary shadow-sm">
       {imageUrl ? (
-        // A normal img is intentional here because these are
-        // private Supabase signed URLs, not static local assets.
+        // Private Supabase signed URLs are intentionally rendered with img.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={imageUrl} alt="" className="size-full object-cover" />
       ) : group ? (
-        <Users size={21} />
+        <UsersRound size={22} strokeWidth={1.8} aria-hidden="true" />
       ) : (
         getInitials(name)
       )}
@@ -127,9 +119,7 @@ function ChatAvatar({
   );
 }
 
-// ==========================================
-// 4. CHAT ROW
-// ==========================================
+// CHAT ROW
 
 function ChatRow({ conversation }: { conversation: ChatListItem }) {
   const hasUnread = conversation.unreadCount > 0;
@@ -137,7 +127,8 @@ function ChatRow({ conversation }: { conversation: ChatListItem }) {
   return (
     <Link
       href={`/chats/${conversation.id}`}
-      className="group flex min-w-0 items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-surface-muted focus-visible:bg-surface-muted"
+      aria-label={`Open conversation with ${conversation.title}`}
+      className="group relative flex min-w-0 items-center gap-3.5 rounded-2xl px-3 py-3.5 transition-all duration-200 hover:bg-primary/[0.045] focus-visible:bg-primary/[0.06] sm:gap-4 sm:px-4"
     >
       <ChatAvatar
         name={conversation.title}
@@ -146,44 +137,45 @@ function ChatRow({ conversation }: { conversation: ChatListItem }) {
       />
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <p
               className={[
-                "truncate text-sm",
-                hasUnread
-                  ? "font-semibold text-foreground"
-                  : "font-medium text-foreground",
+                "truncate text-[14px] tracking-[-0.01em] text-foreground sm:text-[15px]",
+                hasUnread ? "font-semibold" : "font-medium",
               ].join(" ")}
             >
               {conversation.title}
             </p>
 
             {conversation.pinned && (
-              <Pin
-                size={13}
-                className="shrink-0 text-muted-foreground"
-                aria-label="Pinned conversation"
-              />
+              <span
+                className="inline-flex shrink-0 items-center text-muted-foreground/75"
+                title="Pinned conversation"
+              >
+                <Pin size={13} strokeWidth={1.8} aria-hidden="true" />
+              </span>
             )}
           </div>
 
           <span
             className={[
-              "shrink-0 text-[11px]",
-              hasUnread ? "font-medium text-primary" : "text-muted-foreground",
+              "shrink-0 text-[11px] tabular-nums",
+              hasUnread
+                ? "font-semibold text-primary"
+                : "text-muted-foreground",
             ].join(" ")}
           >
             {formatChatTime(conversation.lastMessageAt)}
           </span>
         </div>
 
-        <div className="mt-1 flex items-center justify-between gap-3">
+        <div className="mt-1.5 flex min-w-0 items-center justify-between gap-3">
           <p
             className={[
-              "truncate text-xs",
+              "min-w-0 truncate text-[12px] leading-5 sm:text-[13px]",
               hasUnread
-                ? "font-medium text-foreground"
+                ? "font-medium text-foreground/85"
                 : "text-muted-foreground",
             ].join(" ")}
           >
@@ -191,8 +183,10 @@ function ChatRow({ conversation }: { conversation: ChatListItem }) {
           </p>
 
           {hasUnread && (
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-              {conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}
+            <span className="inline-flex min-h-[21px] min-w-[21px] shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold tabular-nums text-primary-foreground shadow-sm shadow-primary/15">
+              {conversation.unreadCount > 99
+                ? "99+"
+                : conversation.unreadCount}
             </span>
           )}
         </div>
@@ -201,35 +195,38 @@ function ChatRow({ conversation }: { conversation: ChatListItem }) {
   );
 }
 
-// ==========================================
-// 5. EMPTY STATE
-// ==========================================
+// EMPTY STATE
 
 function EmptyState({
   title,
   description,
+  searching,
 }: {
   title: string;
   description: string;
+  searching?: boolean;
 }) {
+  const Icon = searching ? Search : MessageCircle;
+
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
-      <div className="flex size-14 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
-        <MessageCircle size={25} />
+    <div className="flex min-h-[300px] flex-col items-center justify-center px-6 py-14 text-center sm:min-h-[340px]">
+      <div className="relative flex size-[68px] items-center justify-center rounded-[22px] border border-primary/10 bg-primary/[0.07] text-primary">
+        <Icon size={28} strokeWidth={1.7} aria-hidden="true" />
+        <span className="absolute -right-1 -top-1 size-3 rounded-full border-[3px] border-surface bg-primary/70" />
       </div>
 
-      <h3 className="mt-5 font-semibold text-foreground">{title}</h3>
+      <h3 className="mt-5 text-[15px] font-semibold tracking-tight text-foreground">
+        {title}
+      </h3>
 
-      <p className="mt-2 max-w-xs text-sm text-muted-foreground">
+      <p className="mt-2 max-w-[290px] text-[13px] leading-6 text-muted-foreground">
         {description}
       </p>
     </div>
   );
 }
 
-// ==========================================
-// 6. CHATS
-// ==========================================
+// CHATS
 
 export default function Chats({ currentUserId, conversations }: ChatsProps) {
   const [search, setSearch] = useState("");
@@ -262,116 +259,173 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
   const filters: {
     id: ChatFilter;
     label: string;
+    icon: typeof MessageSquareText;
   }[] = [
-    { id: "all", label: "All" },
-    { id: "unread", label: "Unread" },
-    { id: "groups", label: "Groups" },
+    { id: "all", label: "All chats", icon: MessageSquareText },
+    { id: "unread", label: "Unread", icon: Inbox },
+    { id: "groups", label: "Groups", icon: UsersRound },
   ];
 
+  const pinnedCount = conversations.filter(
+    (conversation) => conversation.pinned,
+  ).length;
+
   return (
-    <section className="mx-auto w-full max-w-4xl p-4 sm:p-6 lg:p-8">
-      {/* Header */}
+    <main className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-8 lg:px-8">
+      {/* PAGE HEADING */}
 
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Chats</h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Your conversations in one place
+      <header className="mb-7 flex items-end justify-between gap-4 sm:mb-8">
+        <div className="min-w-0">
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary sm:text-[11px]">
+            Your space
+          </p>
+          <h1 className="text-[30px] font-bold leading-tight tracking-[-0.055em] text-foreground sm:text-[36px]">
+            Chats
+          </h1>
+          <p className="mt-2 text-[13px] leading-5 text-muted-foreground sm:text-sm">
+            Pick up where your conversations left off.
           </p>
         </div>
 
-        <div className="flex size-11 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
-          <MessageCircle size={21} />
+        <div className="mb-1 hidden size-[54px] shrink-0 items-center justify-center rounded-[18px] border border-primary/10 bg-primary/[0.08] text-primary sm:flex">
+          <MessageCircle size={24} strokeWidth={1.7} aria-hidden="true" />
         </div>
-      </div>
+      </header>
 
-      {/* Search */}
+      {/* SEARCH AND FILTERS */}
 
-      <div className="relative">
-        <Search
-          size={18}
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
-        />
+      <section className="app-surface rounded-[24px] p-3.5 shadow-sm shadow-foreground/[0.025] sm:rounded-[26px] sm:p-5">
+        <div className="relative">
+          <Search
+            size={18}
+            strokeWidth={1.8}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
 
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search conversations..."
-          aria-label="Search conversations"
-          className="h-12 w-full rounded-xl border border-input bg-surface pl-11 pr-4 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/20"
-        />
-      </div>
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search your conversations"
+            aria-label="Search conversations"
+            className="h-[50px] w-full rounded-[15px] border border-input/80 bg-background/80 pl-11 pr-11 text-[13px] text-foreground outline-none transition placeholder:text-muted-foreground/75 hover:border-primary/35 focus:border-primary focus:ring-4 focus:ring-primary/10 sm:h-[54px] sm:text-sm"
+          />
 
-      {/* Filters */}
-
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        {filters.map((item) => {
-          const active = filter === item.id;
-
-          return (
+          {search && (
             <button
-              key={item.id}
               type="button"
-              onClick={() => setFilter(item.id)}
-              aria-pressed={active}
-              className={[
-                "rounded-full px-4 py-2 text-xs font-medium transition-colors",
-                active
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-surface-muted text-muted-foreground hover:text-foreground",
-              ].join(" ")}
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
             >
-              {item.label}
-              {item.id === "unread" && unreadTotal > 0 && (
-                <span className="ml-2">
-                  {unreadTotal > 99 ? "99+" : unreadTotal}
-                </span>
-              )}
+              <X size={16} strokeWidth={1.8} aria-hidden="true" />
             </button>
-          );
-        })}
-      </div>
+          )}
+        </div>
 
-      {/* Conversation list */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label="Filter conversations"
+          >
+            {filters.map((item) => {
+              const active = filter === item.id;
+              const Icon = item.icon;
 
-      <div className="mt-6">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Recent conversations
-          </h2>
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setFilter(item.id)}
+                  aria-pressed={active}
+                  className={[
+                    "inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-[11px] font-semibold transition-all sm:min-h-10 sm:px-4 sm:text-xs",
+                    active
+                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20"
+                      : "bg-surface-muted/75 text-muted-foreground hover:bg-primary/10 hover:text-primary",
+                  ].join(" ")}
+                >
+                  <Icon size={14} strokeWidth={1.8} aria-hidden="true" />
+                  {item.label}
+                  {item.id === "unread" && unreadTotal > 0 && (
+                    <span
+                      className={[
+                        "ml-0.5 min-w-[17px] rounded-full px-1 py-0.5 text-center text-[9px] tabular-nums",
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-primary/10 text-primary",
+                      ].join(" ")}
+                    >
+                      {unreadTotal > 99 ? "99+" : unreadTotal}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-          <span className="text-xs text-muted-foreground">
-            {filteredConversations.length} shown
-          </span>
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+            <Filter size={13} strokeWidth={1.8} aria-hidden="true" />
+            <span>
+              {filteredConversations.length}{" "}
+              {filteredConversations.length === 1
+                ? "conversation"
+                : "conversations"}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* CONVERSATION LIST */}
+
+      <section className="mt-7 sm:mt-8">
+        <div className="mb-3 flex items-center justify-between gap-3 px-1">
+          <div>
+            <h2 className="text-[13px] font-semibold tracking-tight text-foreground sm:text-sm">
+              Recent conversations
+            </h2>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              Your latest messages, all in one place
+            </p>
+          </div>
+
+          {pinnedCount > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-surface/70 px-2.5 py-1.5 text-[10px] font-medium text-muted-foreground">
+              <Pin size={11} strokeWidth={1.8} aria-hidden="true" />
+              {pinnedCount} pinned
+            </span>
+          )}
         </div>
 
         {filteredConversations.length > 0 ? (
-          <div className="app-surface divide-y divide-border p-2">
-            {filteredConversations.map((conversation) => (
-              <ChatRow key={conversation.id} conversation={conversation} />
-            ))}
+          <div className="app-surface overflow-hidden rounded-[24px] p-1.5 shadow-sm shadow-foreground/[0.025] sm:rounded-[26px] sm:p-2">
+            <div className="divide-y divide-border/70">
+              {filteredConversations.map((conversation) => (
+                <ChatRow key={conversation.id} conversation={conversation} />
+              ))}
+            </div>
           </div>
         ) : conversations.length === 0 ? (
-          <div className="app-surface">
+          <div className="app-surface overflow-hidden rounded-[24px] shadow-sm shadow-foreground/[0.025] sm:rounded-[26px]">
             <EmptyState
-              title="No conversations yet"
-              description="When you start chatting with someone, your conversations will appear here."
+              title="Your conversations start here"
+              description="When you message someone on Elora, your conversation will appear here. Find someone to talk to and make your first connection."
             />
           </div>
         ) : (
-          <div className="app-surface">
+          <div className="app-surface overflow-hidden rounded-[24px] shadow-sm shadow-foreground/[0.025] sm:rounded-[26px]">
             <EmptyState
-              title="No matching conversations"
-              description="Try another search term or change the selected filter."
+              title="No conversations found"
+              description="Try a different name or message, or switch to another filter."
+              searching={Boolean(search.trim())}
             />
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Kept available for future chat-specific features. */}
       <span className="sr-only">Current account: {currentUserId}</span>
-    </section>
+    </main>
   );
 }

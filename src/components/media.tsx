@@ -2,7 +2,7 @@
 
 /* ==========================================
    ELORA — MEDIA COMPONENTS
-   File #16
+   File #16 — Rose Editorial redesign
    ========================================== */
 
 import { useState, type ReactNode } from "react";
@@ -17,10 +17,6 @@ import {
   ImageOff,
   Play,
 } from "lucide-react";
-
-// ==========================================
-// 1. MEDIA TYPES
-// ==========================================
 
 export type MediaKind = "image" | "video" | "audio" | "file";
 
@@ -41,32 +37,18 @@ interface MediaAttachmentProps {
   onOpen?: (attachment: MediaAttachment) => void;
 }
 
-// ==========================================
-// 2. HELPERS
-// ==========================================
-
 function formatFileSize(bytes?: number): string {
-  if (bytes === undefined || bytes < 0) {
-    return "Unknown size";
-  }
-
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-
+  if (bytes === undefined || bytes < 0) return "Unknown size";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   if (bytes < 1024 * 1024 * 1024) {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
-
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
 function formatDuration(seconds?: number): string {
-  if (seconds === undefined || !Number.isFinite(seconds)) {
+  if (seconds === undefined || !Number.isFinite(seconds) || seconds < 0) {
     return "";
   }
 
@@ -77,30 +59,32 @@ function formatDuration(seconds?: number): string {
 }
 
 function getFileIcon(mimeType?: string): ReactNode {
-  if (!mimeType) return <File size={21} />;
-
-  if (mimeType.startsWith("image/")) return <FileImage size={21} />;
-  if (mimeType.startsWith("video/")) return <FileVideo size={21} />;
-  if (mimeType.startsWith("audio/")) return <FileAudio size={21} />;
-
+  if (!mimeType) return <File size={21} strokeWidth={1.7} />;
+  if (mimeType.startsWith("image/")) {
+    return <FileImage size={21} strokeWidth={1.7} />;
+  }
+  if (mimeType.startsWith("video/")) {
+    return <FileVideo size={21} strokeWidth={1.7} />;
+  }
+  if (mimeType.startsWith("audio/")) {
+    return <FileAudio size={21} strokeWidth={1.7} />;
+  }
   if (
     mimeType.includes("pdf") ||
     mimeType.includes("document") ||
     mimeType.includes("text")
   ) {
-    return <FileText size={21} />;
+    return <FileText size={21} strokeWidth={1.7} />;
   }
-
   if (mimeType.includes("zip") || mimeType.includes("compressed")) {
-    return <FileArchive size={21} />;
+    return <FileArchive size={21} strokeWidth={1.7} />;
   }
-
-  return <File size={21} />;
+  return <File size={21} strokeWidth={1.7} />;
 }
 
-// ==========================================
-// 3. IMAGE ATTACHMENT
-// ==========================================
+/* ==========================================
+   IMAGE
+   ========================================== */
 
 interface MediaImageProps {
   src: string;
@@ -120,14 +104,41 @@ export function MediaImage({
   if (failed || !src) {
     return (
       <div
-        className={`flex aspect-video items-center justify-center rounded-xl bg-surface-muted text-muted-foreground ${className}`}
+        className={[
+          "flex aspect-video items-center justify-center overflow-hidden rounded-2xl border border-border/70 bg-surface-muted text-muted-foreground",
+          className,
+        ].join(" ")}
         role="img"
         aria-label="Image unavailable"
       >
         <div className="flex flex-col items-center gap-2">
-          <ImageOff size={24} />
-          <span className="text-xs">Image unavailable</span>
+          <ImageOff size={23} strokeWidth={1.6} />
+          <span className="text-[11px] font-medium">Image unavailable</span>
         </div>
+      </div>
+    );
+  }
+
+  const image = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className="h-full w-full object-cover"
+    />
+  );
+
+  if (!onClick) {
+    return (
+      <div
+        className={[
+          "block overflow-hidden rounded-2xl bg-surface-muted",
+          className,
+        ].join(" ")}
+      >
+        {image}
       </div>
     );
   }
@@ -136,25 +147,23 @@ export function MediaImage({
     <button
       type="button"
       onClick={onClick}
-      disabled={!onClick}
       aria-label={`View image: ${alt}`}
-      className={`group block overflow-hidden rounded-xl bg-surface-muted text-left disabled:cursor-default ${className}`}
+      className={[
+        "group block overflow-hidden rounded-2xl bg-surface-muted text-left",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        className,
+      ].join(" ")}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        onError={() => setFailed(true)}
-        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-      />
+      <span className="block h-full w-full transition-transform duration-300 group-hover:scale-[1.025]">
+        {image}
+      </span>
     </button>
   );
 }
 
-// ==========================================
-// 4. VIDEO ATTACHMENT
-// ==========================================
+/* ==========================================
+   VIDEO
+   ========================================== */
 
 interface MediaVideoProps {
   src: string;
@@ -162,24 +171,35 @@ interface MediaVideoProps {
   className?: string;
 }
 
-export function MediaVideo({ src, poster, className = "" }: MediaVideoProps) {
+export function MediaVideo({
+  src,
+  poster,
+  className = "",
+}: MediaVideoProps) {
   return (
-    <video
-      src={src}
-      poster={poster}
-      controls
-      playsInline
-      preload="metadata"
-      className={`w-full overflow-hidden rounded-xl bg-black ${className}`}
+    <div
+      className={[
+        "overflow-hidden rounded-2xl border border-border/70 bg-black shadow-sm",
+        className,
+      ].join(" ")}
     >
-      Your browser does not support video playback.
-    </video>
+      <video
+        src={src}
+        poster={poster}
+        controls
+        playsInline
+        preload="metadata"
+        className="max-h-[440px] w-full object-contain"
+      >
+        Your browser does not support video playback.
+      </video>
+    </div>
   );
 }
 
-// ==========================================
-// 5. AUDIO ATTACHMENT
-// ==========================================
+/* ==========================================
+   AUDIO
+   ========================================== */
 
 interface MediaAudioProps {
   src: string;
@@ -194,18 +214,25 @@ export function MediaAudio({
 }: MediaAudioProps) {
   return (
     <div
-      className={`flex items-center gap-3 rounded-xl border border-border bg-surface p-3 ${className}`}
+      className={[
+        "flex min-w-0 items-center gap-3 rounded-2xl border border-border/80 bg-surface p-3 shadow-sm shadow-foreground/[0.02]",
+        className,
+      ].join(" ")}
     >
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Play size={18} fill="currentColor" />
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.09] text-primary">
+        <Play size={17} fill="currentColor" strokeWidth={1.6} />
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="mb-2 truncate text-sm font-medium text-foreground">
+        <p className="mb-2 truncate text-xs font-semibold text-foreground">
           {title}
         </p>
-
-        <audio src={src} controls preload="metadata" className="h-9 w-full">
+        <audio
+          src={src}
+          controls
+          preload="metadata"
+          className="h-9 w-full"
+        >
           Your browser does not support audio playback.
         </audio>
       </div>
@@ -213,31 +240,32 @@ export function MediaAudio({
   );
 }
 
-// ==========================================
-// 6. FILE ATTACHMENT
-// ==========================================
+/* ==========================================
+   FILE
+   ========================================== */
 
 interface MediaFileProps {
   attachment: MediaAttachment;
   compact?: boolean;
 }
 
-export function MediaFile({ attachment, compact = false }: MediaFileProps) {
-  const icon = getFileIcon(attachment.mimeType);
-
+export function MediaFile({
+  attachment,
+  compact = false,
+}: MediaFileProps) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface p-3">
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-        {icon}
+    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-border/80 bg-surface p-3 shadow-sm shadow-foreground/[0.02]">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary">
+        {getFileIcon(attachment.mimeType)}
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-foreground">
+        <p className="truncate text-xs font-semibold text-foreground">
           {attachment.name}
         </p>
 
         {!compact && (
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 truncate text-[10px] text-muted-foreground">
             {formatFileSize(attachment.size)}
             {attachment.mimeType ? ` · ${attachment.mimeType}` : ""}
           </p>
@@ -250,17 +278,18 @@ export function MediaFile({ attachment, compact = false }: MediaFileProps) {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Download ${attachment.name}`}
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+        title="Download file"
+        className="flex size-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Download size={18} />
+        <Download size={17} strokeWidth={1.8} />
       </a>
     </div>
   );
 }
 
-// ==========================================
-// 7. UNIVERSAL ATTACHMENT COMPONENT
-// ==========================================
+/* ==========================================
+   UNIVERSAL ATTACHMENT
+   ========================================== */
 
 export function MediaAttachmentView({
   attachment,
@@ -274,7 +303,7 @@ export function MediaAttachmentView({
           src={attachment.thumbnailUrl ?? attachment.url}
           alt={attachment.name}
           className="max-h-96 w-full"
-          onClick={() => onOpen?.(attachment)}
+          onClick={onOpen ? () => onOpen(attachment) : undefined}
         />
       );
 
@@ -288,7 +317,12 @@ export function MediaAttachmentView({
       );
 
     case "audio":
-      return <MediaAudio src={attachment.url} title={attachment.name} />;
+      return (
+        <MediaAudio
+          src={attachment.url}
+          title={attachment.name}
+        />
+      );
 
     case "file":
       return <MediaFile attachment={attachment} compact={compact} />;
@@ -298,22 +332,23 @@ export function MediaAttachmentView({
   }
 }
 
-// ==========================================
-// 8. MEDIA ATTACHMENT GRID
-// ==========================================
+/* ==========================================
+   MEDIA GALLERY
+   ========================================== */
 
 interface MediaGalleryProps {
   attachments: readonly MediaAttachment[];
   onOpen?: (attachment: MediaAttachment) => void;
 }
 
-export function MediaGallery({ attachments, onOpen }: MediaGalleryProps) {
-  if (attachments.length === 0) {
-    return null;
-  }
+export function MediaGallery({
+  attachments,
+  onOpen,
+}: MediaGalleryProps) {
+  if (attachments.length === 0) return null;
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
       {attachments.map((attachment) => (
         <div key={attachment.id} className="min-w-0">
           {attachment.kind === "image" ? (
@@ -321,7 +356,7 @@ export function MediaGallery({ attachments, onOpen }: MediaGalleryProps) {
               src={attachment.thumbnailUrl ?? attachment.url}
               alt={attachment.name}
               className="aspect-square w-full"
-              onClick={() => onOpen?.(attachment)}
+              onClick={onOpen ? () => onOpen(attachment) : undefined}
             />
           ) : (
             <MediaAttachmentView
@@ -336,9 +371,9 @@ export function MediaGallery({ attachments, onOpen }: MediaGalleryProps) {
   );
 }
 
-// ==========================================
-// 9. MEDIA UTILITIES
-// ==========================================
+/* ==========================================
+   MEDIA UTILITIES
+   ========================================== */
 
 export const mediaUtils = {
   formatFileSize,

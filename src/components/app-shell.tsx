@@ -2,35 +2,27 @@
 
 /* ==========================================
    ELORA — APPLICATION SHELL
-   File #18
+   File #18 — Rose Editorial redesign
    ========================================== */
 
 import { useState, type ReactNode } from "react";
-
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-
 import {
   Bell,
   MessageCircle,
   Phone,
   CircleDot,
   UserRound,
-  Search,
   Settings,
   ChevronRight,
 } from "lucide-react";
-
 import type { LucideIcon } from "lucide-react";
 
 import {
   NotificationCenter,
   type AppNotification,
 } from "@/components/notifications-dialogs";
-
-// ==========================================
-// 1. NAVIGATION CONFIGURATION
-// ==========================================
 
 interface NavigationItem {
   label: string;
@@ -59,34 +51,21 @@ const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     description: "Stories and friends",
   },
   {
-    label: "Profile & Settings",
+    label: "Profile",
     href: "/profile",
     icon: UserRound,
-    description: "Your account and preferences",
+    description: "Your personal profile",
   },
 ] as const;
 
-// ==========================================
-// 2. COMPONENT PROPS
-// ==========================================
-
 interface AppShellProps {
   children: ReactNode;
-
   notifications?: readonly AppNotification[];
-
   notificationsLoading?: boolean;
-
   onNotificationOpen?: (notification: AppNotification) => void;
-
   onNotificationRead?: (notificationId: string) => void;
-
   onMarkAllNotificationsRead?: () => void;
 }
-
-// ==========================================
-// 3. NAVIGATION LINK
-// ==========================================
 
 interface NavigationLinkProps {
   item: NavigationItem;
@@ -94,7 +73,15 @@ interface NavigationLinkProps {
   mobile?: boolean;
 }
 
-function NavigationLink({ item, active, mobile = false }: NavigationLinkProps) {
+function isPathActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function NavigationLink({
+  item,
+  active,
+  mobile = false,
+}: NavigationLinkProps) {
   const Icon = item.icon;
 
   if (mobile) {
@@ -103,16 +90,20 @@ function NavigationLink({ item, active, mobile = false }: NavigationLinkProps) {
         href={item.href}
         aria-current={active ? "page" : undefined}
         className={[
-          "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 transition-colors",
+          "flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-2 transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           active
             ? "bg-nav-active text-primary"
             : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
         ].join(" ")}
       >
-        <Icon size={21} strokeWidth={active ? 2.4 : 1.9} />
-
-        <span className="max-w-full truncate text-[11px] font-medium">
-          {item.label === "Profile & Settings" ? "Profile" : item.label}
+        <Icon
+          size={21}
+          strokeWidth={active ? 2.2 : 1.8}
+          aria-hidden="true"
+        />
+        <span className="max-w-full truncate text-[10px] font-semibold">
+          {item.label}
         </span>
       </Link>
     );
@@ -124,53 +115,52 @@ function NavigationLink({ item, active, mobile = false }: NavigationLinkProps) {
       aria-current={active ? "page" : undefined}
       title={item.description}
       className={[
-        "group flex items-center gap-3 rounded-xl px-3 py-3 transition-colors",
+        "group flex items-center gap-3 rounded-xl px-3.5 py-3 transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active
           ? "bg-nav-active text-primary"
           : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
       ].join(" ")}
     >
-      <Icon size={20} strokeWidth={active ? 2.4 : 1.9} className="shrink-0" />
+      <Icon
+        size={19}
+        strokeWidth={active ? 2.2 : 1.8}
+        className="shrink-0"
+        aria-hidden="true"
+      />
 
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
         {item.label}
       </span>
 
-      {active && <ChevronRight size={16} className="shrink-0 opacity-70" />}
+      {active && (
+        <ChevronRight
+          size={15}
+          className="shrink-0 opacity-65"
+          aria-hidden="true"
+        />
+      )}
     </Link>
   );
 }
 
-// ==========================================
-// 4. PAGE TITLE HELPER
-// ==========================================
-
 function getCurrentPage(pathname: string): NavigationItem {
-  const matchedItem = NAVIGATION_ITEMS.find(
-    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+  return (
+    NAVIGATION_ITEMS.find((item) => isPathActive(pathname, item.href)) ??
+    NAVIGATION_ITEMS[0]
   );
-
-  return matchedItem ?? NAVIGATION_ITEMS[0];
 }
-
-// ==========================================
-// 5. APPLICATION SHELL
-// ==========================================
 
 export default function AppShell({
   children,
-
   notifications = [],
-
   notificationsLoading = false,
-
   onNotificationOpen,
   onNotificationRead,
   onMarkAllNotificationsRead,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const currentPage = getCurrentPage(pathname);
@@ -178,10 +168,6 @@ export default function AppShell({
   const unreadCount = notifications.filter(
     (notification) => !notification.readAt,
   ).length;
-
-  // ========================================
-  // 6. OPEN NOTIFICATION
-  // ========================================
 
   function handleNotificationOpen(notification: AppNotification) {
     onNotificationOpen?.(notification);
@@ -191,124 +177,91 @@ export default function AppShell({
     }
   }
 
-  // ========================================
-  // 7. RENDER
-  // ========================================
-
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      {/* ==================================
-          DESKTOP SIDEBAR
-      ================================== */}
-
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] flex-col border-r border-border bg-sidebar lg:flex">
-        {/* Branding */}
-
-        <div className="flex h-[76px] shrink-0 items-center gap-3 border-b border-border px-6">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <MessageCircle size={22} />
+    <div className="min-h-dvh bg-background text-foreground">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-border/80 bg-sidebar lg:flex">
+        <div className="flex h-[82px] shrink-0 items-center gap-3 border-b border-border/80 px-6">
+          <div className="flex size-10 items-center justify-center rounded-[15px] bg-primary text-primary-foreground shadow-sm shadow-primary/20">
+            <MessageCircle size={21} strokeWidth={1.9} aria-hidden="true" />
           </div>
 
           <div className="min-w-0">
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
+            <p className="text-[21px] font-semibold tracking-[-0.055em] text-foreground">
               Elora
-            </h1>
-
-            <p className="text-[11px] text-muted-foreground">Stay connected</p>
+            </p>
+            <p className="mt-[-2px] text-[9px] font-semibold tracking-[0.15em] text-muted-foreground">
+              STAY CONNECTED
+            </p>
           </div>
         </div>
 
-        {/* Main navigation */}
-
         <nav
           aria-label="Main navigation"
-          className="flex-1 space-y-2 overflow-y-auto p-4"
+          className="flex-1 space-y-1.5 overflow-y-auto px-4 py-7"
         >
-          <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            Main menu
+          <p className="mb-3 px-3 text-[9px] font-bold uppercase tracking-[0.17em] text-muted-foreground/75">
+            Workspace
           </p>
 
-          {NAVIGATION_ITEMS.map((item) => {
-            const active =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-            return (
-              <NavigationLink key={item.href} item={item} active={active} />
-            );
-          })}
+          {NAVIGATION_ITEMS.map((item) => (
+            <NavigationLink
+              key={item.href}
+              item={item}
+              active={isPathActive(pathname, item.href)}
+            />
+          ))}
         </nav>
 
-        {/* Sidebar footer */}
+        <div className="border-t border-border/80 p-4">
+          <p className="mb-3 px-2 text-[9px] font-bold uppercase tracking-[0.17em] text-muted-foreground/75">
+            Account
+          </p>
 
-        <div className="border-t border-border p-4">
           <Link
-            href="/profile"
-            className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-surface-muted"
+            href="/profile/settings"
+            aria-current={
+              isPathActive(pathname, "/profile/settings") ? "page" : undefined
+            }
+            className={[
+              "flex items-center gap-3 rounded-xl px-3.5 py-3 transition-colors",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              isPathActive(pathname, "/profile/settings")
+                ? "bg-nav-active text-primary"
+                : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
+            ].join(" ")}
           >
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
-              <UserRound size={18} />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">
-                Profile & Settings
-              </p>
-
-              <p className="truncate text-xs text-muted-foreground">
-                Manage your account
-              </p>
-            </div>
-
-            <Settings size={17} className="shrink-0 text-muted-foreground" />
+            <Settings size={19} strokeWidth={1.8} aria-hidden="true" />
+            <span className="flex-1 text-[13px] font-semibold">Settings</span>
+            <ChevronRight size={15} className="opacity-50" />
           </Link>
 
-          <p className="mt-3 text-center text-[10px] text-muted-foreground">
-            Elora · Stay connected
+          <p className="mt-5 text-center text-[10px] text-muted-foreground/70">
+            A space for your people
           </p>
         </div>
       </aside>
 
-      {/* ==================================
-          MAIN APPLICATION AREA
-      ================================== */}
-
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:pl-[260px]">
-        {/* ==================================
-            TOP HEADER
-        ================================== */}
-
-        <header className="sticky top-0 z-30 flex h-[68px] shrink-0 items-center justify-between gap-4 border-b border-border bg-surface/95 px-4 backdrop-blur-md sm:px-6 lg:h-[76px] lg:px-8">
-          {/* Current screen */}
-
+      {/* Main application */}
+      <div className="flex min-h-dvh min-w-0 flex-col lg:pl-[264px]">
+        <header className="sticky top-0 z-30 flex h-[66px] shrink-0 items-center justify-between gap-4 border-b border-border/75 bg-surface/90 px-4 backdrop-blur-xl sm:h-[72px] sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="min-w-0">
-              <h2 className="truncate text-lg font-semibold text-foreground">
-                {currentPage.label}
-              </h2>
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary lg:hidden">
+              <MessageCircle size={19} strokeWidth={1.9} aria-hidden="true" />
+            </div>
 
-              <p className="hidden truncate text-xs text-muted-foreground sm:block">
+            <div className="min-w-0">
+              <p className="text-[17px] font-semibold tracking-[-0.035em] text-foreground">
+                Elora
+              </p>
+              <p className="hidden truncate text-[11px] text-muted-foreground sm:block">
+                {currentPage.label} <span className="mx-1 opacity-50">·</span>
                 {currentPage.description}
               </p>
             </div>
           </div>
 
-          {/* Header actions */}
-
           <div className="flex shrink-0 items-center gap-2">
-            {/* Search shortcut placeholder */}
-
-            <button
-              type="button"
-              aria-label="Search"
-              title="Search"
-              disabled
-              className="flex size-10 items-center justify-center rounded-xl text-muted-foreground opacity-50"
-            >
-              <Search size={19} />
-            </button>
-
-            {/* Notifications */}
-
             <button
               type="button"
               onClick={() => setNotificationsOpen(true)}
@@ -319,63 +272,47 @@ export default function AppShell({
               }
               aria-expanded={notificationsOpen}
               title="Notifications"
-              className="relative flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+              className="relative flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Bell size={20} />
+              <Bell size={19} strokeWidth={1.8} aria-hidden="true" />
 
               {unreadCount > 0 && (
-                <span className="absolute right-1 top-1 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold leading-4 text-white">
+                <span className="absolute right-1 top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-surface bg-destructive px-1 text-[9px] font-bold leading-none text-white">
                   {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
             </button>
 
-            {/* Profile shortcut */}
-
             <Link
               href="/profile"
-              aria-label="Open profile and settings"
-              title="Profile and settings"
-              className="flex size-10 items-center justify-center rounded-xl bg-secondary text-secondary-foreground transition-colors hover:bg-nav-active"
+              aria-label="Open profile"
+              title="Profile"
+              className="flex size-10 items-center justify-center rounded-xl border border-border/80 bg-surface-muted/70 text-muted-foreground transition-colors hover:border-primary/25 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <UserRound size={19} />
+              <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
             </Link>
           </div>
         </header>
 
-        {/* ==================================
-            SCREEN CONTENT
-        ================================== */}
+        <main className="min-w-0 flex-1 pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-0">
+          {children}
+        </main>
 
-        <main className="min-w-0 flex-1 pb-24 lg:pb-0">{children}</main>
-
-        {/* ==================================
-            MOBILE BOTTOM NAVIGATION
-        ================================== */}
-
+        {/* Exactly four mobile navigation items */}
         <nav
           aria-label="Mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t border-border bg-surface/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-md lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t border-border/80 bg-surface/95 px-2 pt-2 pb-[max(0.45rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(40,20,30,0.035)] backdrop-blur-xl lg:hidden"
         >
-          {NAVIGATION_ITEMS.map((item) => {
-            const active =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-            return (
-              <NavigationLink
-                key={item.href}
-                item={item}
-                active={active}
-                mobile
-              />
-            );
-          })}
+          {NAVIGATION_ITEMS.map((item) => (
+            <NavigationLink
+              key={item.href}
+              item={item}
+              active={isPathActive(pathname, item.href)}
+              mobile
+            />
+          ))}
         </nav>
       </div>
-
-      {/* ==================================
-          NOTIFICATION CENTER
-      ================================== */}
 
       <NotificationCenter
         open={notificationsOpen}
@@ -383,7 +320,9 @@ export default function AppShell({
         loading={notificationsLoading}
         onClose={() => setNotificationsOpen(false)}
         onNotificationOpen={handleNotificationOpen}
-        onMarkRead={(notificationId) => onNotificationRead?.(notificationId)}
+        onMarkRead={(notificationId) =>
+          onNotificationRead?.(notificationId)
+        }
         onMarkAllRead={() => onMarkAllNotificationsRead?.()}
       />
     </div>
