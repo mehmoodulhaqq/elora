@@ -1,8 +1,8 @@
-
 /* ==========================================
    ELORA — CHATS PAGE
    File #37
    Rose Editorial redesign
+   Elora AI integration
    ========================================== */
 
 import { AlertCircle } from "lucide-react";
@@ -27,11 +27,14 @@ export default async function ChatsPage() {
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
             <AlertCircle size={24} strokeWidth={1.8} />
           </div>
+
           <h1 className="mt-5 text-lg font-semibold tracking-tight">
             Session verification failed
           </h1>
+
           <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
-            We couldn't verify your account. Please sign in again to view your conversations.
+            We couldn't verify your account. Please sign in again to view your
+            conversations.
           </p>
         </div>
       </div>
@@ -55,16 +58,22 @@ export default async function ChatsPage() {
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
             <AlertCircle size={24} strokeWidth={1.8} />
           </div>
+
           <h1 className="mt-5 text-lg font-semibold tracking-tight">
             Unable to load your chats
           </h1>
+
           <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
-            Something went wrong while retrieving your conversations. Please refresh the page and try again.
+            Something went wrong while retrieving your conversations. Please
+            refresh the page and try again.
           </p>
         </div>
       </div>
     );
   }
+
+  // Elora AI must remain visible even when the user has no regular chats.
+  // An empty conversation list is valid and is handled by the Chats component.
 
   if (!memberships?.length) {
     return <Chats currentUserId={user.id} conversations={[]} />;
@@ -115,11 +124,14 @@ export default async function ChatsPage() {
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
             <AlertCircle size={24} strokeWidth={1.8} />
           </div>
+
           <h1 className="mt-5 text-lg font-semibold tracking-tight">
             Unable to load conversations
           </h1>
+
           <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
-            We couldn't retrieve your chat information. Please refresh the page and try again.
+            We couldn't retrieve your chat information. Please refresh the
+            page and try again.
           </p>
         </div>
       </div>

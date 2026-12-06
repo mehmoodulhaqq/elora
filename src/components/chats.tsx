@@ -1,10 +1,10 @@
-
 "use client";
 
 /* ==========================================
    ELORA — CHATS COMPONENT
    File #38
    Rose Editorial redesign
+   Elora AI integration
    ========================================== */
 
 import { useMemo, useState } from "react";
@@ -19,6 +19,8 @@ import {
   Inbox,
   MessageSquareText,
   Filter,
+  Sparkles,
+  ArrowUpRight,
 } from "lucide-react";
 
 export interface ChatListItem {
@@ -116,6 +118,53 @@ function ChatAvatar({
         getInitials(name)
       )}
     </div>
+  );
+}
+
+// ELORA AI ROW
+
+function EloraAIRow() {
+  return (
+    <Link
+      href="/chats/ai"
+      aria-label="Open conversation with Elora AI"
+      className="group relative flex min-w-0 items-center gap-3.5 rounded-2xl border border-primary/15 bg-primary/[0.045] px-3 py-3.5 transition-all duration-200 hover:border-primary/30 hover:bg-primary/[0.075] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-4 sm:px-4"
+    >
+      <div className="relative flex size-[54px] shrink-0 items-center justify-center rounded-full border border-primary/20 bg-gradient-to-br from-primary/20 via-primary/10 to-secondary text-primary shadow-sm">
+        <Sparkles size={24} strokeWidth={1.8} aria-hidden="true" />
+
+        <span
+          className="absolute bottom-0 right-0 size-3.5 rounded-full border-[2.5px] border-surface bg-emerald-500"
+          aria-label="Available"
+          title="Available"
+        />
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <p className="truncate text-[14px] font-semibold tracking-[-0.01em] text-foreground sm:text-[15px]">
+              Elora AI
+            </p>
+
+            <span className="inline-flex shrink-0 items-center rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-primary">
+              AI
+            </span>
+          </div>
+
+          <ArrowUpRight
+            size={16}
+            strokeWidth={1.8}
+            className="shrink-0 text-primary/65 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </div>
+
+        <p className="mt-1.5 truncate text-[12px] leading-5 text-muted-foreground sm:text-[13px]">
+          Your intelligent assistant · Ask me anything
+        </p>
+      </div>
+    </Link>
   );
 }
 
@@ -232,9 +281,9 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ChatFilter>("all");
 
-  const filteredConversations = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase();
+  const normalizedSearch = search.trim().toLowerCase();
 
+  const filteredConversations = useMemo(() => {
     return conversations.filter((conversation) => {
       const matchesSearch =
         !normalizedSearch ||
@@ -249,7 +298,17 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
 
       return matchesSearch && matchesFilter;
     });
-  }, [conversations, filter, search]);
+  }, [conversations, filter, normalizedSearch]);
+
+  // Elora AI is always available in the All chats view.
+  // It can also be found by searching for "Elora" or "AI".
+  const matchesAiSearch =
+    !normalizedSearch ||
+    "elora ai your intelligent assistant ask me anything"
+      .toLowerCase()
+      .includes(normalizedSearch);
+
+  const showEloraAI = filter === "all" && matchesAiSearch;
 
   const unreadTotal = conversations.reduce(
     (total, conversation) => total + conversation.unreadCount,
@@ -270,6 +329,9 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
     (conversation) => conversation.pinned,
   ).length;
 
+  const visibleCount =
+    filteredConversations.length + (showEloraAI ? 1 : 0);
+
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-8 lg:px-8">
       {/* PAGE HEADING */}
@@ -279,9 +341,11 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
           <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary sm:text-[11px]">
             Your space
           </p>
+
           <h1 className="text-[30px] font-bold leading-tight tracking-[-0.055em] text-foreground sm:text-[36px]">
             Chats
           </h1>
+
           <p className="mt-2 text-[13px] leading-5 text-muted-foreground sm:text-sm">
             Pick up where your conversations left off.
           </p>
@@ -349,6 +413,7 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
                 >
                   <Icon size={14} strokeWidth={1.8} aria-hidden="true" />
                   {item.label}
+
                   {item.id === "unread" && unreadTotal > 0 && (
                     <span
                       className={[
@@ -369,10 +434,8 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
           <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
             <Filter size={13} strokeWidth={1.8} aria-hidden="true" />
             <span>
-              {filteredConversations.length}{" "}
-              {filteredConversations.length === 1
-                ? "conversation"
-                : "conversations"}
+              {visibleCount}{" "}
+              {visibleCount === 1 ? "conversation" : "conversations"}
             </span>
           </div>
         </div>
@@ -386,6 +449,7 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
             <h2 className="text-[13px] font-semibold tracking-tight text-foreground sm:text-sm">
               Recent conversations
             </h2>
+
             <p className="mt-0.5 text-[11px] text-muted-foreground">
               Your latest messages, all in one place
             </p>
@@ -399,27 +463,30 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
           )}
         </div>
 
-        {filteredConversations.length > 0 ? (
+        {visibleCount > 0 ? (
           <div className="app-surface overflow-hidden rounded-[24px] p-1.5 shadow-sm shadow-foreground/[0.025] sm:rounded-[26px] sm:p-2">
             <div className="divide-y divide-border/70">
+              {showEloraAI && <EloraAIRow />}
+
               {filteredConversations.map((conversation) => (
                 <ChatRow key={conversation.id} conversation={conversation} />
               ))}
             </div>
           </div>
-        ) : conversations.length === 0 ? (
-          <div className="app-surface overflow-hidden rounded-[24px] shadow-sm shadow-foreground/[0.025] sm:rounded-[26px]">
-            <EmptyState
-              title="Your conversations start here"
-              description="When you message someone on Elora, your conversation will appear here. Find someone to talk to and make your first connection."
-            />
-          </div>
         ) : (
           <div className="app-surface overflow-hidden rounded-[24px] shadow-sm shadow-foreground/[0.025] sm:rounded-[26px]">
             <EmptyState
-              title="No conversations found"
-              description="Try a different name or message, or switch to another filter."
-              searching={Boolean(search.trim())}
+              title={
+                conversations.length === 0
+                  ? "No matching assistant"
+                  : "No conversations found"
+              }
+              description={
+                conversations.length === 0
+                  ? "Try searching for Elora AI to find your assistant."
+                  : "Try a different name or message, or switch to another filter."
+              }
+              searching={Boolean(normalizedSearch)}
             />
           </div>
         )}

@@ -1,7 +1,13 @@
 
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, UsersRound, MessageCircle, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  UsersRound,
+  MessageCircle,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 
 import Messaging from "@/components/messaging";
 import { createClient } from "@/lib/supabase/server";
@@ -39,6 +45,7 @@ export default async function ConversationPage({
   if (!isValidUuid(conversationId)) notFound();
 
   const supabase = await createClient();
+
   const {
     data: { user },
     error: authError,
@@ -92,6 +99,7 @@ export default async function ConversationPage({
   const otherProfiles = (profiles ?? []).filter(
     (profile) => profile.id !== user.id,
   );
+
   const directProfile =
     conversation.type === "direct" ? otherProfiles[0] : null;
 
@@ -99,7 +107,9 @@ export default async function ConversationPage({
     conversation.type === "group"
       ? conversation.title?.trim() || "Group conversation"
       : directProfile?.display_name?.trim() ||
-        (directProfile?.username ? `@${directProfile.username}` : "Unknown user");
+        (directProfile?.username
+          ? `@${directProfile.username}`
+          : "Unknown user");
 
   const conversationSubtitle =
     conversation.type === "group"
@@ -112,6 +122,7 @@ export default async function ConversationPage({
     conversation.avatar_path,
     ...(profiles ?? []).map((profile) => profile.avatar_path),
   ];
+
   const uniqueAvatarPaths = [
     ...new Set(avatarPaths.filter((path): path is string => Boolean(path))),
   ];
@@ -121,6 +132,7 @@ export default async function ConversationPage({
       async (path) => [path, await getAvatarUrl(supabase, path)] as const,
     ),
   );
+
   const avatarUrlMap = new Map(avatarEntries);
 
   const conversationAvatarUrl = conversation.avatar_path
@@ -173,6 +185,18 @@ export default async function ConversationPage({
             {conversationSubtitle}
           </p>
         </div>
+
+        <Link
+          href="/chats/ai"
+          title="Open Elora AI"
+          aria-label="Ask Elora AI"
+          className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-primary/15 bg-primary/[0.07] px-3 text-primary transition hover:border-primary/30 hover:bg-primary/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3.5"
+        >
+          <Sparkles size={16} strokeWidth={1.9} aria-hidden="true" />
+          <span className="hidden text-xs font-semibold sm:inline">
+            Ask AI
+          </span>
+        </Link>
 
         <div
           className="hidden items-center gap-1.5 rounded-full border border-border/70 bg-surface-muted/70 px-3 py-2 text-[10px] font-medium text-muted-foreground sm:inline-flex"

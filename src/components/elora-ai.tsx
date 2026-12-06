@@ -1,7 +1,8 @@
+
 "use client";
 
 /* ==========================================
-   ELORA — AI ASSISTANT
+   ELORA — FLOATING AI ASSISTANT
    File #58
    ========================================== */
 
@@ -15,10 +16,6 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-
-// ==========================================
-// 1. TYPES
-// ==========================================
 
 type MessageRole = "user" | "assistant";
 
@@ -38,10 +35,6 @@ interface ApiResponse {
   error?: string;
 }
 
-// ==========================================
-// 2. CONFIGURATION
-// ==========================================
-
 const MAX_MESSAGES = 30;
 const MAX_MESSAGE_LENGTH = 6000;
 const MAX_TOTAL_CHARACTERS = 24000;
@@ -52,10 +45,6 @@ const INITIAL_MESSAGE: ChatMessage = {
   content: "Hello! I'm Elora AI. How can I help you today?",
 };
 
-// ==========================================
-// 3. MESSAGE HELPERS
-// ==========================================
-
 function createMessage(role: MessageRole, content: string): ChatMessage {
   return {
     id: crypto.randomUUID(),
@@ -64,16 +53,10 @@ function createMessage(role: MessageRole, content: string): ChatMessage {
   };
 }
 
-function prepareConversation(messages: readonly ChatMessage[]): Array<{
-  role: MessageRole;
-  content: string;
-}> {
+function prepareConversation(messages: readonly ChatMessage[]) {
   const conversation = messages
     .filter((message) => message.id !== INITIAL_MESSAGE.id)
-    .map(({ role, content }) => ({
-      role,
-      content,
-    }))
+    .map(({ role, content }) => ({ role, content }))
     .slice(-MAX_MESSAGES);
 
   let totalCharacters = conversation.reduce(
@@ -83,37 +66,23 @@ function prepareConversation(messages: readonly ChatMessage[]): Array<{
 
   while (conversation.length > 1 && totalCharacters > MAX_TOTAL_CHARACTERS) {
     const removed = conversation.shift();
-
     totalCharacters -= removed?.content.length ?? 0;
   }
 
   return conversation;
 }
 
-// ==========================================
-// 4. COMPONENT
-// ==========================================
-
 export default function EloraAI() {
   const dialogId = useId();
 
   const [open, setOpen] = useState(false);
-
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
-
   const [draft, setDraft] = useState("");
-
   const [isSending, setIsSending] = useState(false);
-
   const [error, setError] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  // ========================================
-  // 5. SCROLL TO LATEST MESSAGE
-  // ========================================
 
   useEffect(() => {
     if (!open) return;
@@ -124,10 +93,6 @@ export default function EloraAI() {
     });
   }, [messages, open, isSending]);
 
-  // ========================================
-  // 6. FOCUS INPUT WHEN OPENED
-  // ========================================
-
   useEffect(() => {
     if (!open) return;
 
@@ -135,14 +100,8 @@ export default function EloraAI() {
       textareaRef.current?.focus();
     }, 100);
 
-    return () => {
-      window.clearTimeout(timeout);
-    };
+    return () => window.clearTimeout(timeout);
   }, [open]);
-
-  // ========================================
-  // 7. ESCAPE KEY
-  // ========================================
 
   useEffect(() => {
     if (!open) return;
@@ -160,10 +119,6 @@ export default function EloraAI() {
     };
   }, [open]);
 
-  // ========================================
-  // 8. SEND MESSAGE
-  // ========================================
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -177,26 +132,22 @@ export default function EloraAI() {
     setDraft("");
     setIsSending(true);
 
-    const userMessage = createMessage("user", content);
-
-    const updatedMessages = [...messages, userMessage];
+    const updatedMessages = [
+      ...messages,
+      createMessage("user", content),
+    ];
 
     setMessages(updatedMessages);
 
     try {
-      const conversation = prepareConversation(updatedMessages);
-
       const response = await fetch("/api/ai", {
         method: "POST",
-
         headers: {
           "Content-Type": "application/json",
         },
-
         body: JSON.stringify({
-          messages: conversation,
+          messages: prepareConversation(updatedMessages),
         }),
-
         cache: "no-store",
       });
 
@@ -211,9 +162,10 @@ export default function EloraAI() {
         );
       }
 
-      const assistantMessage = createMessage("assistant", result.data.text);
-
-      setMessages((previous) => [...previous, assistantMessage]);
+      setMessages((previous) => [
+        ...previous,
+        createMessage("assistant", result.data!.text),
+      ]);
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -225,30 +177,17 @@ export default function EloraAI() {
     }
   }
 
-  // ========================================
-  // 9. RESET CONVERSATION
-  // ========================================
-
   function handleNewConversation() {
     if (isSending) return;
 
     setMessages([INITIAL_MESSAGE]);
     setDraft("");
     setError(null);
-
     textareaRef.current?.focus();
   }
 
-  // ========================================
-  // 10. RENDER
-  // ========================================
-
   return (
     <>
-      {/* ==================================
-          FLOATING AI BUTTON
-      ================================== */}
-
       {!open && (
         <button
           type="button"
@@ -258,14 +197,9 @@ export default function EloraAI() {
           className="fixed bottom-24 right-4 z-[80] flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-primary-foreground shadow-xl transition hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:bottom-6 sm:right-6"
         >
           <Sparkles size={19} />
-
           <span className="text-sm font-semibold">Ask Elora AI</span>
         </button>
       )}
-
-      {/* ==================================
-          AI CHAT PANEL
-      ================================== */}
 
       {open && (
         <section
@@ -275,10 +209,6 @@ export default function EloraAI() {
           aria-labelledby={`${dialogId}-title`}
           className="fixed inset-x-2 bottom-3 z-[80] flex h-[min(650px,calc(100dvh-6rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(650px,calc(100dvh-3rem))] sm:w-[420px]"
         >
-          {/* ==================================
-              HEADER
-          ================================== */}
-
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
@@ -292,7 +222,6 @@ export default function EloraAI() {
                 >
                   Elora AI
                 </h2>
-
                 <p className="text-xs text-muted-foreground">
                   Your intelligent assistant
                 </p>
@@ -322,10 +251,6 @@ export default function EloraAI() {
               </button>
             </div>
           </header>
-
-          {/* ==================================
-              MESSAGES
-          ================================== */}
 
           <div
             className="app-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-4"
@@ -366,8 +291,6 @@ export default function EloraAI() {
               );
             })}
 
-            {/* Loading indicator */}
-
             {isSending && (
               <div className="flex items-start gap-2.5">
                 <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
@@ -384,10 +307,6 @@ export default function EloraAI() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* ==================================
-              ERROR MESSAGE
-          ================================== */}
-
           {error && (
             <div
               role="alert"
@@ -398,10 +317,6 @@ export default function EloraAI() {
               </p>
             </div>
           )}
-
-          {/* ==================================
-              MESSAGE INPUT
-          ================================== */}
 
           <form
             onSubmit={handleSubmit}
@@ -418,7 +333,6 @@ export default function EloraAI() {
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
-
                     event.currentTarget.form?.requestSubmit();
                   }
                 }}

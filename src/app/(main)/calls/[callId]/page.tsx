@@ -11,34 +11,18 @@ import { createClient } from "@/lib/supabase/server";
 
 import { isValidUuid } from "@/lib/security";
 
-// ==========================================
-// 1. PAGE PROPS
-// ==========================================
-
 interface CallPageProps {
   params: Promise<{
     callId: string;
   }>;
 }
 
-// ==========================================
-// 2. CALL PAGE
-// ==========================================
-
 export default async function CallPage({ params }: CallPageProps) {
   const { callId } = await params;
-
-  // ========================================
-  // 3. VALIDATE CALL ID
-  // ========================================
 
   if (!isValidUuid(callId)) {
     notFound();
   }
-
-  // ========================================
-  // 4. AUTHENTICATE USER
-  // ========================================
 
   const supabase = await createClient();
 
@@ -51,10 +35,6 @@ export default async function CallPage({ params }: CallPageProps) {
     redirect("/welcome");
   }
 
-  // ========================================
-  // 5. VERIFY CALL PARTICIPATION
-  // ========================================
-
   const { data: participation, error: participationError } = await supabase
     .from("call_participants")
     .select("call_id, user_id, joined_at, left_at")
@@ -65,10 +45,6 @@ export default async function CallPage({ params }: CallPageProps) {
   if (participationError || !participation) {
     notFound();
   }
-
-  // ========================================
-  // 6. LOAD CALL
-  // ========================================
 
   const { data: call, error: callError } = await supabase
     .from("calls")
@@ -81,10 +57,6 @@ export default async function CallPage({ params }: CallPageProps) {
   if (callError || !call) {
     notFound();
   }
-
-  // ========================================
-  // 7. LOAD PARTICIPANTS
-  // ========================================
 
   const { data: participants, error: participantsError } = await supabase
     .from("call_participants")
@@ -103,10 +75,6 @@ export default async function CallPage({ params }: CallPageProps) {
     notFound();
   }
 
-  // ========================================
-  // 8. LOAD PEER PROFILE
-  // ========================================
-
   const { data: peerProfile, error: peerProfileError } = await supabase
     .from("profiles")
     .select("id, username, display_name")
@@ -116,10 +84,6 @@ export default async function CallPage({ params }: CallPageProps) {
   if (peerProfileError) {
     console.error("Call peer profile query failed:", peerProfileError);
   }
-
-  // ========================================
-  // 9. PREPARE ACTIVE CALL
-  // ========================================
 
   const activeCall: ActiveCall = {
     id: call.id,
@@ -132,10 +96,6 @@ export default async function CallPage({ params }: CallPageProps) {
       peerProfile?.display_name ||
       (peerProfile?.username ? `@${peerProfile.username}` : "Elora user"),
   };
-
-  // ========================================
-  // 10. RENDER CALL INTERFACE
-  // ========================================
 
   return (
     <Calls

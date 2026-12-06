@@ -6,7 +6,6 @@
    ========================================== */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-
 import { useRouter } from "next/navigation";
 
 import {
@@ -24,10 +23,11 @@ import {
   UserRound,
   Video,
   VideoOff,
+  Sparkles,
+  Wifi,
 } from "lucide-react";
 
 import type { CallStatus, CallType } from "@/types";
-
 import { createClient } from "@/lib/supabase/client";
 
 import {
@@ -136,7 +136,7 @@ function formatCallDate(value: string): string {
 function getCallStatusLabel(status: CallStatus): string {
   const labels: Record<CallStatus, string> = {
     initiated: "Starting",
-    ringing: "Incoming or outgoing",
+    ringing: "Ringing",
     active: "Connected",
     ended: "Ended",
     missed: "Missed",
@@ -170,11 +170,8 @@ export default function Calls({
   const router = useRouter();
 
   const [startingCall, setStartingCall] = useState(false);
-
   const [startError, setStartError] = useState<string | null>(null);
-
   const [selectedContact, setSelectedContact] = useState<string | null>(null);
-
   const [callType, setCallType] = useState<CallType>("video");
 
   // ========================================
@@ -225,9 +222,6 @@ export default function Calls({
     const supabase = createClient();
 
     try {
-      // Confirm both users still belong to this
-      // direct conversation before creating a call.
-
       const { data: members, error: membersError } = await supabase
         .from("conversation_members")
         .select("user_id")
@@ -244,8 +238,6 @@ export default function Calls({
         );
       }
 
-      // Create the call record.
-
       const { data: call, error: callError } = await supabase
         .from("calls")
         .insert({
@@ -260,9 +252,6 @@ export default function Calls({
       if (callError || !call) {
         throw new Error("The call could not be started. Please try again.");
       }
-
-      // Register both participants.
-      // The recipient joins when they open the call.
 
       const { error: participantError } = await supabase
         .from("call_participants")
@@ -316,152 +305,210 @@ export default function Calls({
   }
 
   // ========================================
-  // 8. CALLS LIST UI
+  // 8. CALLS DIRECTORY
   // ========================================
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       {/* Page heading */}
 
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Calls</h1>
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <div className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+            <span className="h-px w-6 bg-primary" />
+            Stay close
+          </div>
 
-        <p className="mt-1 text-sm text-muted-foreground">
-          Stay connected with audio and video calls.
-        </p>
-      </div>
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            Calls
+          </h1>
+
+          <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+            A little more personal than a message. Catch up with the people
+            who matter.
+          </p>
+        </div>
+
+        <div className="flex w-fit items-center gap-2 rounded-full border border-border bg-surface px-3 py-2 text-xs text-muted-foreground">
+          <span className="size-2 rounded-full bg-emerald-500" />
+          Audio and video calling
+        </div>
+      </header>
 
       {/* Errors */}
 
       {(loadError || startError) && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive"
+          className="flex items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive"
         >
           <AlertCircle size={18} className="mt-0.5 shrink-0" />
-
           <p>{startError ?? loadError}</p>
         </div>
       )}
 
-      {/* New call */}
+      {/* Start a call hero */}
 
-      <section className="app-surface space-y-4 p-5">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <PhoneOutgoing size={20} />
-          </div>
+      <section className="relative overflow-hidden rounded-[28px] border border-primary/15 bg-gradient-to-br from-primary/15 via-rose-500/[0.07] to-surface p-5 sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-rose-400/10 blur-3xl" />
 
+        <div className="relative grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
           <div>
-            <h2 className="font-semibold text-foreground">Start a call</h2>
+            <div className="mb-4 flex size-12 items-center justify-center rounded-2xl border border-primary/15 bg-background/70 text-primary shadow-sm">
+              <PhoneOutgoing size={21} />
+            </div>
 
-            <p className="text-xs text-muted-foreground">
-              Choose someone from your direct conversations.
-            </p>
-          </div>
-        </div>
-
-        {/* Call type */}
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setCallType("audio")}
-            aria-pressed={callType === "audio"}
-            className={[
-              "flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors",
-              callType === "audio"
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-border text-muted-foreground hover:bg-surface-muted",
-            ].join(" ")}
-          >
-            <Phone size={17} />
-            Audio call
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setCallType("video")}
-            aria-pressed={callType === "video"}
-            className={[
-              "flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors",
-              callType === "video"
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-border text-muted-foreground hover:bg-surface-muted",
-            ].join(" ")}
-          >
-            <Video size={17} />
-            Video call
-          </button>
-        </div>
-
-        {/* Contact list */}
-
-        {contacts.length === 0 ? (
-          <div className="rounded-xl bg-surface-muted p-5 text-center">
-            <UserRound size={24} className="mx-auto text-muted-foreground" />
-
-            <p className="mt-2 text-sm font-medium text-foreground">
-              No direct conversations yet
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+              Make a connection
             </p>
 
-            <p className="mt-1 text-xs text-muted-foreground">
-              Start a conversation before making your first call.
+            <h2 className="mt-2 max-w-sm text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              Good conversations deserve a call.
+            </h2>
+
+            <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+              Choose someone you have a direct conversation with and start
+              talking.
             </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-border">
-            {contacts.map((contact) => (
-              <div
-                key={contact.userId}
-                className="flex items-center gap-3 py-3"
+
+            <div className="mt-6 inline-flex rounded-2xl border border-border/70 bg-background/75 p-1 shadow-sm">
+              <button
+                type="button"
+                onClick={() => setCallType("audio")}
+                aria-pressed={callType === "audio"}
+                className={[
+                  "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all",
+                  callType === "audio"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                ].join(" ")}
               >
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
-                  {getInitials(contact.displayName)}
-                </div>
+                <Phone size={16} />
+                Audio
+              </button>
 
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">
-                    {contact.displayName}
-                  </p>
-
-                  {contact.username && (
-                    <p className="truncate text-xs text-muted-foreground">
-                      @{contact.username}
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => void startCall(contact, callType)}
-                  disabled={startingCall}
-                  aria-label={`Start ${callType} call with ${contact.displayName}`}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {startingCall && selectedContact === contact.userId ? (
-                    <LoaderCircle size={18} className="animate-spin" />
-                  ) : callType === "video" ? (
-                    <Video size={18} />
-                  ) : (
-                    <Phone size={18} />
-                  )}
-                </button>
-              </div>
-            ))}
+              <button
+                type="button"
+                onClick={() => setCallType("video")}
+                aria-pressed={callType === "video"}
+                className={[
+                  "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all",
+                  callType === "video"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                ].join(" ")}
+              >
+                <Video size={16} />
+                Video
+              </button>
+            </div>
           </div>
-        )}
+
+          {/* Contacts */}
+
+          <div className="relative rounded-3xl border border-border/70 bg-background/80 p-4 shadow-sm backdrop-blur-xl sm:p-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">
+                  Your people
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {contacts.length}{" "}
+                  {contacts.length === 1 ? "contact" : "contacts"} available
+                </p>
+              </div>
+
+              <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <UserRound size={17} />
+              </div>
+            </div>
+
+            {contacts.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-surface/70 px-5 py-9 text-center">
+                <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <UserRound size={21} />
+                </div>
+
+                <p className="mt-4 text-sm font-semibold text-foreground">
+                  No contacts to call yet
+                </p>
+
+                <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-muted-foreground">
+                  Start a direct conversation first. Your contacts will appear
+                  here.
+                </p>
+              </div>
+            ) : (
+              <div className="max-h-[340px] space-y-2 overflow-y-auto pr-1">
+                {contacts.map((contact) => {
+                  const isSelected = selectedContact === contact.userId;
+
+                  return (
+                    <div
+                      key={contact.userId}
+                      className="group flex items-center gap-3 rounded-2xl border border-transparent p-3 transition-all hover:border-border hover:bg-surface"
+                    >
+                      <div className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-rose-300/20 text-sm font-semibold text-primary ring-1 ring-primary/10">
+                        {getInitials(contact.displayName)}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {contact.displayName}
+                        </p>
+
+                        {contact.username && (
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            @{contact.username}
+                          </p>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => void startCall(contact, callType)}
+                        disabled={startingCall}
+                        aria-label={`Start ${callType} call with ${contact.displayName}`}
+                        className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-all hover:scale-105 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {startingCall && isSelected ? (
+                          <LoaderCircle size={17} className="animate-spin" />
+                        ) : callType === "video" ? (
+                          <Video size={17} />
+                        ) : (
+                          <Phone size={17} />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {startingCall && (
+              <p className="mt-3 text-center text-xs text-muted-foreground">
+                Preparing your call…
+              </p>
+            )}
+          </div>
+        </div>
       </section>
 
-      {/* Call history */}
+      {/* Recent calls */}
 
-      <section className="app-surface overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border p-5">
+      <section className="overflow-hidden rounded-[26px] border border-border bg-surface">
+        <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-5 sm:px-6">
           <div>
-            <h2 className="font-semibold text-foreground">Recent calls</h2>
+            <div className="flex items-center gap-2">
+              <Clock3 size={16} className="text-primary" />
+              <h2 className="text-base font-semibold text-foreground">
+                Recent calls
+              </h2>
+            </div>
 
             <p className="mt-1 text-xs text-muted-foreground">
-              Your recent audio and video calls.
+              Your calling history, all in one place.
             </p>
           </div>
 
@@ -470,29 +517,30 @@ export default function Calls({
             onClick={() => router.refresh()}
             aria-label="Refresh call history"
             title="Refresh"
-            className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+            className="flex size-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
           >
-            <RefreshCw size={17} />
+            <RefreshCw size={16} />
           </button>
         </div>
 
         {history.length === 0 ? (
-          <div className="p-10 text-center">
-            <Clock3 size={28} className="mx-auto text-muted-foreground" />
+          <div className="px-5 py-14 text-center">
+            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <Phone size={23} />
+            </div>
 
-            <p className="mt-3 text-sm font-medium text-foreground">
-              No calls yet
-            </p>
+            <h3 className="mt-4 text-sm font-semibold text-foreground">
+              Your story starts here
+            </h3>
 
             <p className="mt-1 text-xs text-muted-foreground">
-              Your call history will appear here.
+              Calls you make or receive will show up here.
             </p>
           </div>
         ) : (
           <div className="divide-y divide-border">
             {history.map((call) => {
               const outgoing = call.initiatorId === currentUserId;
-
               const incoming = !outgoing && call.status === "ringing";
 
               const canJoin =
@@ -500,29 +548,49 @@ export default function Calls({
                 call.status === "initiated" ||
                 call.status === "active";
 
+              const missed = call.status === "missed";
+              const failed =
+                call.status === "failed" || call.status === "rejected";
+
               return (
-                <div key={call.id} className="flex items-center gap-3 p-4">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
+                <div
+                  key={call.id}
+                  className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-surface-muted/50 sm:px-6"
+                >
+                  <div className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 to-rose-300/15 text-sm font-semibold text-primary">
                     {getInitials(call.peerName)}
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">
+                    <p className="truncate text-sm font-semibold text-foreground">
                       {call.peerName}
                     </p>
 
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       {incoming ? (
                         <PhoneIncoming size={13} className="text-primary" />
                       ) : outgoing ? (
-                        <PhoneOutgoing size={13} />
+                        <PhoneOutgoing
+                          size={13}
+                          className={missed || failed ? "text-destructive" : ""}
+                        />
                       ) : (
                         <PhoneIncoming size={13} />
                       )}
 
-                      <span>{getCallStatusLabel(call.status)}</span>
+                      <span
+                        className={
+                          missed || failed
+                            ? "text-destructive"
+                            : call.status === "active"
+                              ? "text-emerald-600"
+                              : ""
+                        }
+                      >
+                        {getCallStatusLabel(call.status)}
+                      </span>
 
-                      <span>·</span>
+                      <span className="text-border">·</span>
 
                       {call.callType === "video" ? (
                         <Video size={13} />
@@ -530,6 +598,11 @@ export default function Calls({
                         <Phone size={13} />
                       )}
 
+                      <span>
+                        {call.callType === "video" ? "Video" : "Audio"}
+                      </span>
+
+                      <span className="text-border">·</span>
                       <span>{formatCallDate(call.createdAt)}</span>
                     </div>
                   </div>
@@ -538,9 +611,9 @@ export default function Calls({
                     <button
                       type="button"
                       onClick={() => router.push(`/calls/${call.id}`)}
-                      className="rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                      className="rounded-xl border border-primary/20 bg-primary/10 px-4 py-2.5 text-xs font-semibold text-primary transition-all hover:bg-primary hover:text-primary-foreground"
                     >
-                      {incoming ? "Join" : "Open"}
+                      {incoming ? "Join call" : "Open"}
                     </button>
                   )}
                 </div>
@@ -566,33 +639,25 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
   const router = useRouter();
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
-
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
-
   const channelRef = useRef<RealtimeChannel | null>(null);
 
   const localStreamRef = useRef<MediaStream | null>(null);
-
   const remoteStreamRef = useRef<MediaStream | null>(null);
 
   const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
-
   const pendingSignalsRef = useRef<CallSignal[]>([]);
 
   const channelReadyRef = useRef(false);
-
   const offerSentRef = useRef(false);
-
   const mountedRef = useRef(false);
 
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
-
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
 
   const [isMuted, setIsMuted] = useState(false);
-
   const [isCameraOff, setIsCameraOff] = useState(false);
 
   const [isConnecting, setIsConnecting] = useState(true);
@@ -601,10 +666,11 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
     useState<RTCPeerConnectionState>("new");
 
   const [roomError, setRoomError] = useState<string | null>(null);
-
   const [isEnding, setIsEnding] = useState(false);
 
-  const [callEnded, setCallEnded] = useState(isTerminalCallStatus(call.status));
+  const [callEnded, setCallEnded] = useState(
+    isTerminalCallStatus(call.status),
+  );
 
   const isInitiator = call.initiatorId === currentUserId;
 
@@ -690,10 +756,6 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
         return;
       }
 
-      // --------------------------------------
-      // Remote participant is ready
-      // --------------------------------------
-
       if (signal.kind === "ready" && isInitiator && !offerSentRef.current) {
         offerSentRef.current = true;
 
@@ -703,10 +765,6 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
 
         return;
       }
-
-      // --------------------------------------
-      // Receive offer
-      // --------------------------------------
 
       if (signal.kind === "offer" && !isInitiator) {
         const offer = signal.data as RTCSessionDescriptionInit;
@@ -719,10 +777,6 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
 
         return;
       }
-
-      // --------------------------------------
-      // Receive answer
-      // --------------------------------------
 
       if (signal.kind === "answer" && isInitiator) {
         const answer = signal.data as RTCSessionDescriptionInit;
@@ -744,10 +798,6 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
 
         return;
       }
-
-      // --------------------------------------
-      // Receive ICE candidate
-      // --------------------------------------
 
       if (signal.kind === "ice") {
         const iceData = signal.data as IceData;
@@ -789,10 +839,6 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
       }
 
       try {
-        // ------------------------------------
-        // Request local camera/microphone
-        // ------------------------------------
-
         const stream = await getLocalMedia(call.callType);
 
         if (disposed) {
@@ -807,15 +853,9 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
           localVideoRef.current.srcObject = stream;
         }
 
-        // ------------------------------------
-        // Create peer connection
-        // ------------------------------------
-
         const connection = createPeerConnection({
           onIceCandidate(candidate) {
-            void sendSignal("ice", {
-              candidate,
-            });
+            void sendSignal("ice", { candidate });
           },
 
           onTrack(event) {
@@ -826,7 +866,6 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
             }
 
             remoteStreamRef.current = incomingStream;
-
             setRemoteStream(incomingStream);
           },
 
@@ -860,10 +899,6 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
 
         addLocalTracks(connection, stream);
 
-        // ------------------------------------
-        // Mark the recipient as joined
-        // ------------------------------------
-
         if (!isInitiator) {
           const supabase = createClient();
 
@@ -880,10 +915,6 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
           }
         }
 
-        // ------------------------------------
-        // Connect private Realtime channel
-        // ------------------------------------
-
         const supabase = createClient();
 
         const channel = supabase.channel(`elora-call:${call.id}`, {
@@ -899,15 +930,12 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
 
         channel.on(
           "broadcast",
-          {
-            event: "signal",
-          },
+          { event: "signal" },
           ({ payload }) => {
             const signal = payload as CallSignal;
 
             void handleSignal(signal).catch((error: unknown) => {
               console.error("Call signal handling failed:", error);
-
               setRoomError("A call connection error occurred.");
             });
           },
@@ -985,15 +1013,12 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
       }
 
       closePeerConnection(peerConnectionRef.current);
-
       peerConnectionRef.current = null;
 
       stopMediaStream(localStreamRef.current);
-
       localStreamRef.current = null;
 
       stopMediaStream(remoteStreamRef.current);
-
       remoteStreamRef.current = null;
 
       pendingIceRef.current = [];
@@ -1083,14 +1108,11 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
     await sendSignal("ended");
 
     const supabase = createClient();
-
     const now = new Date().toISOString();
 
     const { error: participantError } = await supabase
       .from("call_participants")
-      .update({
-        left_at: now,
-      })
+      .update({ left_at: now })
       .eq("call_id", call.id)
       .eq("user_id", currentUserId);
 
@@ -1117,9 +1139,7 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
     setIsConnecting(false);
 
     closePeerConnection(peerConnectionRef.current);
-
     stopMediaStream(localStreamRef.current);
-
     stopMediaStream(remoteStreamRef.current);
 
     router.push("/calls");
@@ -1132,24 +1152,30 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
 
   if (callEnded) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center p-5">
-        <div className="app-surface w-full max-w-md p-8 text-center">
-          <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
-            <PhoneOff size={28} />
+      <div className="relative flex min-h-[75vh] items-center justify-center overflow-hidden bg-background px-4 py-12">
+        <div className="pointer-events-none absolute left-1/2 top-1/2 size-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-[100px]" />
+
+        <div className="relative w-full max-w-md rounded-[32px] border border-border bg-surface p-8 text-center shadow-sm sm:p-10">
+          <div className="mx-auto flex size-20 items-center justify-center rounded-[26px] bg-primary/10 text-primary ring-1 ring-primary/10">
+            <PhoneOff size={30} />
           </div>
 
-          <h1 className="mt-5 text-xl font-semibold text-foreground">
+          <p className="mt-7 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+            Conversation complete
+          </p>
+
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
             Call ended
           </h1>
 
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Your call with {call.peerName} has ended.
           </p>
 
           <button
             type="button"
             onClick={() => router.push("/calls")}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+            className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:opacity-90"
           >
             <ArrowLeft size={17} />
             Back to calls
@@ -1163,138 +1189,178 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
   // 20. ACTIVE CALL SCREEN
   // ========================================
 
+  const isConnected = connectionState === "connected";
+
   return (
-    <div className="relative flex min-h-[calc(100dvh-68px)] flex-col overflow-hidden bg-background">
+    <div className="relative flex min-h-[calc(100dvh-68px)] flex-col overflow-hidden bg-[#160f15] text-white">
+      {/* Ambient background */}
+
+      <div className="pointer-events-none absolute -left-40 top-0 size-[480px] rounded-full bg-rose-500/10 blur-[130px]" />
+      <div className="pointer-events-none absolute -bottom-40 right-0 size-[520px] rounded-full bg-fuchsia-900/20 blur-[140px]" />
+
       {/* Call header */}
 
-      <header className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-4 py-3 sm:px-6">
+      <header className="relative z-20 flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-4 sm:px-7">
         <button
           type="button"
           onClick={() => router.push("/calls")}
           aria-label="Back to calls"
-          className="flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+          className="flex size-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white/70 transition-colors hover:bg-white/10 hover:text-white"
         >
-          <ArrowLeft size={19} />
+          <ArrowLeft size={18} />
         </button>
 
         <div className="min-w-0 text-center">
-          <h1 className="truncate text-sm font-semibold text-foreground">
+          <h1 className="truncate text-sm font-semibold text-white">
             {call.peerName}
           </h1>
 
-          <p className="text-xs text-muted-foreground">
+          <p className="mt-1 text-[11px] tracking-wide text-white/45">
             {call.callType === "video" ? "Video call" : "Audio call"}
           </p>
         </div>
 
-        <div className="flex size-10 items-center justify-center text-muted-foreground">
+        <div className="flex size-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white/60">
           {call.callType === "video" ? (
-            <Video size={19} />
+            <Video size={18} />
           ) : (
-            <Phone size={19} />
+            <Phone size={18} />
           )}
         </div>
       </header>
 
       {/* Media stage */}
 
-      <main className="relative flex min-h-0 flex-1 items-center justify-center bg-neutral-950 p-3 sm:p-6">
-        {/* Remote participant */}
+      <main className="relative z-10 flex min-h-[420px] flex-1 items-center justify-center p-3 sm:p-6">
+        <div className="relative flex h-full min-h-[420px] w-full max-w-6xl items-center justify-center overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#2b1925] via-[#1d121b] to-[#120e14] shadow-2xl shadow-black/20 sm:min-h-[520px]">
+          {/* Remote video */}
 
-        {call.callType === "video" && remoteStream ? (
-          <video
-            ref={remoteVideoRef}
-            autoPlay
-            playsInline
-            className="absolute inset-0 size-full object-cover"
-          />
-        ) : (
-          <div className="flex flex-col items-center justify-center text-center">
-            <div className="flex size-28 items-center justify-center rounded-full bg-white/10 text-3xl font-semibold text-white ring-1 ring-white/15">
-              {getInitials(call.peerName)}
+          {call.callType === "video" && remoteStream && (
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              playsInline
+              className="absolute inset-0 size-full object-cover"
+            />
+          )}
+
+          {/* Remote participant avatar */}
+
+          {(!remoteStream || call.callType === "audio") && (
+            <div className="relative z-10 flex flex-col items-center justify-center px-6 text-center">
+              <div className="relative">
+                <div className="absolute -inset-5 rounded-full bg-primary/20 blur-2xl" />
+
+                <div className="relative flex size-28 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-rose-300/25 to-primary/20 text-3xl font-semibold text-white shadow-xl ring-8 ring-white/[0.03] sm:size-36 sm:text-4xl">
+                  {getInitials(call.peerName)}
+                </div>
+
+                {isConnected && (
+                  <span className="absolute bottom-1 right-1 size-4 rounded-full border-[3px] border-[#21151f] bg-emerald-400" />
+                )}
+              </div>
+
+              <h2 className="mt-7 text-xl font-semibold tracking-tight text-white sm:text-2xl">
+                {call.peerName}
+              </h2>
+
+              <p className="mt-2 flex items-center gap-2 text-sm text-white/55">
+                {isConnecting && (
+                  <LoaderCircle size={14} className="animate-spin" />
+                )}
+                {isConnected
+                  ? "You're connected"
+                  : "Waiting for the other participant…"}
+              </p>
             </div>
+          )}
 
-            <h2 className="mt-5 text-xl font-semibold text-white">
-              {call.peerName}
-            </h2>
+          {/* Video waiting overlay */}
 
-            <p className="mt-2 text-sm text-white/60">
-              {isConnecting
-                ? "Waiting for the other participant..."
-                : connectionState === "connected"
-                  ? "Connected"
-                  : "Connecting..."}
-            </p>
-          </div>
-        )}
+          {call.callType === "video" && !remoteStream && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#160f15]/35 text-center backdrop-blur-[2px]">
+              <div className="flex size-20 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-2xl font-semibold text-white">
+                {getInitials(call.peerName)}
+              </div>
 
-        {/* Remote video placeholder overlay */}
-
-        {call.callType === "video" && !remoteStream && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <div className="flex size-24 items-center justify-center rounded-full bg-white/10 text-2xl font-semibold text-white">
-              {getInitials(call.peerName)}
+              <p className="mt-4 text-sm text-white/65">
+                Waiting for {call.peerName}…
+              </p>
             </div>
+          )}
 
-            <p className="mt-4 text-sm text-white/70">
-              Waiting for {call.peerName}...
-            </p>
-          </div>
-        )}
+          {/* Local camera preview */}
 
-        {/* Local camera preview */}
+          {call.callType === "video" && (
+            <div className="absolute bottom-4 right-4 z-20 aspect-video w-28 overflow-hidden rounded-2xl border border-white/20 bg-[#21151f] shadow-2xl sm:bottom-6 sm:right-6 sm:w-52">
+              <video
+                ref={localVideoRef}
+                autoPlay
+                muted
+                playsInline
+                className="size-full object-cover"
+              />
 
-        {call.callType === "video" && (
-          <div className="absolute bottom-4 right-4 z-10 aspect-video w-28 overflow-hidden rounded-xl border border-white/20 bg-neutral-900 shadow-xl sm:bottom-6 sm:right-6 sm:w-48">
+              {isCameraOff && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#21151f] text-white/65">
+                  <VideoOff size={21} />
+                  <span className="text-[10px]">Camera off</span>
+                </div>
+              )}
+
+              <div className="absolute bottom-2 left-2 rounded-md bg-black/40 px-2 py-1 text-[10px] text-white/80 backdrop-blur-sm">
+                You
+              </div>
+            </div>
+          )}
+
+          {/* Audio call local stream attachment */}
+
+          {call.callType === "audio" && (
             <video
               ref={localVideoRef}
               autoPlay
               muted
               playsInline
-              className="size-full object-cover"
+              className="hidden"
             />
+          )}
 
-            {isCameraOff && (
-              <div className="absolute inset-0 flex items-center justify-center bg-neutral-900 text-white">
-                <VideoOff size={22} />
-              </div>
-            )}
-          </div>
-        )}
+          {/* Hidden audio playback element */}
 
-        {/* Audio call local stream attachment */}
-
-        {call.callType === "audio" && (
-          <video
-            ref={localVideoRef}
+          <audio
+            ref={(element) => {
+              if (element && remoteStream) {
+                element.srcObject = remoteStream;
+              }
+            }}
             autoPlay
-            muted
-            playsInline
-            className="hidden"
           />
-        )}
 
-        {/* Hidden audio playback element */}
+          {/* Connection status */}
 
-        <audio
-          ref={(element) => {
-            if (element && remoteStream) {
-              element.srcObject = remoteStream;
-            }
-          }}
-          autoPlay
-        />
+          <div className="absolute left-4 top-4 z-20 flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-2 text-[11px] text-white/75 backdrop-blur-xl sm:left-6 sm:top-6">
+            {isConnected ? (
+              <Wifi size={13} className="text-emerald-400" />
+            ) : (
+              <LoaderCircle size={13} className="animate-spin text-rose-300" />
+            )}
 
-        {/* Connection state */}
+            <span>
+              {isConnected
+                ? "Connected"
+                : connectionState === "failed"
+                  ? "Connection failed"
+                  : "Connecting"}
+            </span>
+          </div>
 
-        <div className="absolute left-4 top-4 z-10 flex items-center gap-2 rounded-full bg-black/40 px-3 py-2 text-xs text-white/80 backdrop-blur-sm">
-          {isConnecting && <LoaderCircle size={14} className="animate-spin" />}
+          {/* Decorative call label */}
 
-          {connectionState === "connected"
-            ? "Connected"
-            : connectionState === "failed"
-              ? "Connection failed"
-              : "Connecting"}
+          <div className="absolute left-4 top-16 z-20 flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-white/35 sm:left-6 sm:top-[4.5rem]">
+            <Sparkles size={12} />
+            Elora call
+          </div>
         </div>
       </main>
 
@@ -1303,65 +1369,88 @@ function CallRoom({ currentUserId, call }: CallRoomProps) {
       {roomError && (
         <div
           role="alert"
-          className="mx-4 mt-3 flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive"
+          className="relative z-20 mx-4 mb-3 flex items-start gap-2 rounded-2xl border border-rose-300/20 bg-rose-400/10 p-3 text-xs text-rose-100 sm:mx-auto sm:w-full sm:max-w-3xl"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" />
-
           <p>{roomError}</p>
         </div>
       )}
 
       {/* Call controls */}
 
-      <footer className="flex shrink-0 items-center justify-center gap-3 border-t border-border bg-surface px-4 py-6 sm:gap-5">
-        <button
-          type="button"
-          onClick={toggleMicrophone}
-          disabled={!localStream}
-          aria-label={isMuted ? "Unmute microphone" : "Mute microphone"}
-          title={isMuted ? "Unmute microphone" : "Mute microphone"}
-          className={[
-            "flex size-12 items-center justify-center rounded-full transition-colors disabled:opacity-40",
-            isMuted
-              ? "bg-destructive text-white"
-              : "bg-secondary text-secondary-foreground hover:bg-nav-active",
-          ].join(" ")}
-        >
-          {isMuted ? <MicOff size={20} /> : <Mic size={20} />}
-        </button>
+      <footer className="relative z-20 flex shrink-0 flex-col items-center gap-4 border-t border-white/10 bg-black/10 px-4 py-6 backdrop-blur-xl sm:py-7">
+        <div className="flex items-center justify-center gap-4 sm:gap-6">
+          {/* Microphone */}
 
-        {call.callType === "video" && (
-          <button
-            type="button"
-            onClick={toggleCamera}
-            disabled={!localStream}
-            aria-label={isCameraOff ? "Turn camera on" : "Turn camera off"}
-            title={isCameraOff ? "Turn camera on" : "Turn camera off"}
-            className={[
-              "flex size-12 items-center justify-center rounded-full transition-colors disabled:opacity-40",
-              isCameraOff
-                ? "bg-destructive text-white"
-                : "bg-secondary text-secondary-foreground hover:bg-nav-active",
-            ].join(" ")}
-          >
-            {isCameraOff ? <VideoOff size={20} /> : <Video size={20} />}
-          </button>
-        )}
+          <div className="flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleMicrophone}
+              disabled={!localStream}
+              aria-label={isMuted ? "Unmute microphone" : "Mute microphone"}
+              title={isMuted ? "Unmute microphone" : "Mute microphone"}
+              className={[
+                "flex size-14 items-center justify-center rounded-2xl border transition-all disabled:cursor-not-allowed disabled:opacity-40",
+                isMuted
+                  ? "border-rose-300/30 bg-rose-400/20 text-rose-200"
+                  : "border-white/10 bg-white/[0.08] text-white hover:bg-white/[0.14]",
+              ].join(" ")}
+            >
+              {isMuted ? <MicOff size={21} /> : <Mic size={21} />}
+            </button>
 
-        <button
-          type="button"
-          onClick={() => void endCall()}
-          disabled={isEnding}
-          aria-label="End call"
-          title="End call"
-          className="flex size-14 items-center justify-center rounded-full bg-destructive text-white shadow-lg transition-transform hover:scale-105 disabled:opacity-50"
-        >
-          {isEnding ? (
-            <LoaderCircle size={22} className="animate-spin" />
-          ) : (
-            <PhoneOff size={22} />
+            <span className="text-[10px] text-white/45">
+              {isMuted ? "Muted" : "Microphone"}
+            </span>
+          </div>
+
+          {/* Camera */}
+
+          {call.callType === "video" && (
+            <div className="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleCamera}
+                disabled={!localStream}
+                aria-label={isCameraOff ? "Turn camera on" : "Turn camera off"}
+                title={isCameraOff ? "Turn camera on" : "Turn camera off"}
+                className={[
+                  "flex size-14 items-center justify-center rounded-2xl border transition-all disabled:cursor-not-allowed disabled:opacity-40",
+                  isCameraOff
+                    ? "border-rose-300/30 bg-rose-400/20 text-rose-200"
+                    : "border-white/10 bg-white/[0.08] text-white hover:bg-white/[0.14]",
+                ].join(" ")}
+              >
+                {isCameraOff ? <VideoOff size={21} /> : <Video size={21} />}
+              </button>
+
+              <span className="text-[10px] text-white/45">
+                {isCameraOff ? "Camera off" : "Camera"}
+              </span>
+            </div>
           )}
-        </button>
+
+          {/* End call */}
+
+          <div className="flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void endCall()}
+              disabled={isEnding}
+              aria-label="End call"
+              title="End call"
+              className="flex size-16 items-center justify-center rounded-[22px] bg-rose-600 text-white shadow-lg shadow-rose-950/30 transition-all hover:scale-105 hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isEnding ? (
+                <LoaderCircle size={23} className="animate-spin" />
+              ) : (
+                <PhoneOff size={23} />
+              )}
+            </button>
+
+            <span className="text-[10px] text-white/45">End call</span>
+          </div>
+        </div>
       </footer>
     </div>
   );

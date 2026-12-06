@@ -12,16 +12,8 @@ import Calls, {
   type CallHistoryItem,
 } from "@/components/calls";
 
-// ==========================================
-// 1. CALLS PAGE
-// ==========================================
-
 export default async function CallsPage() {
   const supabase = await createClient();
-
-  // ========================================
-  // 2. AUTHENTICATE USER
-  // ========================================
 
   const {
     data: { user },
@@ -32,15 +24,12 @@ export default async function CallsPage() {
     redirect("/welcome");
   }
 
-  // ========================================
-  // 3. LOAD USER'S CALL PARTICIPATION
-  // ========================================
-
-  const { data: participationRows, error: participationError } = await supabase
-    .from("call_participants")
-    .select("call_id")
-    .eq("user_id", user.id)
-    .limit(100);
+  const { data: participationRows, error: participationError } =
+    await supabase
+      .from("call_participants")
+      .select("call_id")
+      .eq("user_id", user.id)
+      .limit(100);
 
   if (participationError) {
     console.error("Call participation query failed:", participationError);
@@ -59,10 +48,6 @@ export default async function CallsPage() {
     ...new Set((participationRows ?? []).map((row) => row.call_id)),
   ];
 
-  // ========================================
-  // 4. LOAD CALL RECORDS
-  // ========================================
-
   const { data: callRows, error: callsError } = callIds.length
     ? await supabase
         .from("calls")
@@ -70,19 +55,13 @@ export default async function CallsPage() {
           "id, conversation_id, initiated_by, call_type, status, started_at, ended_at, created_at",
         )
         .in("id", callIds)
-        .order("created_at", {
-          ascending: false,
-        })
+        .order("created_at", { ascending: false })
         .limit(50)
     : { data: [], error: null };
 
   if (callsError) {
     console.error("Call history query failed:", callsError);
   }
-
-  // ========================================
-  // 5. LOAD CALL PARTICIPANTS
-  // ========================================
 
   const { data: allParticipants, error: participantsError } = callIds.length
     ? await supabase
@@ -94,10 +73,6 @@ export default async function CallsPage() {
   if (participantsError) {
     console.error("Call participants query failed:", participantsError);
   }
-
-  // ========================================
-  // 6. LOAD PARTICIPANT PROFILES
-  // ========================================
 
   const otherUserIds = [
     ...new Set(
@@ -121,10 +96,6 @@ export default async function CallsPage() {
   const callProfileMap = new Map(
     (callProfiles ?? []).map((profile) => [profile.id, profile]),
   );
-
-  // ========================================
-  // 7. BUILD CALL HISTORY
-  // ========================================
 
   const history: CallHistoryItem[] = (callRows ?? []).map((call) => {
     const participants = (allParticipants ?? []).filter(
@@ -154,10 +125,6 @@ export default async function CallsPage() {
       peerName,
     };
   });
-
-  // ========================================
-  // 8. LOAD DIRECT CONVERSATIONS
-  // ========================================
 
   const { data: myMemberships, error: membershipsError } = await supabase
     .from("conversation_members")
@@ -191,10 +158,6 @@ export default async function CallsPage() {
     (conversation) => conversation.id,
   );
 
-  // ========================================
-  // 9. LOAD DIRECT CONVERSATION MEMBERS
-  // ========================================
-
   const { data: directMembers, error: directMembersError } =
     directConversationIds.length
       ? await supabase
@@ -209,10 +172,6 @@ export default async function CallsPage() {
       directMembersError,
     );
   }
-
-  // ========================================
-  // 10. LOAD CONTACT PROFILES
-  // ========================================
 
   const contactsById = new Map<
     string,
@@ -247,10 +206,6 @@ export default async function CallsPage() {
     console.error("Call contacts profile query failed:", contactProfilesError);
   }
 
-  // ========================================
-  // 11. PREPARE CONTACTS
-  // ========================================
-
   const contacts: CallContact[] = (contactProfiles ?? [])
     .map((profile) => {
       const conversation = contactsById.get(profile.id);
@@ -265,10 +220,6 @@ export default async function CallsPage() {
       };
     })
     .filter((contact) => Boolean(contact.conversationId));
-
-  // ========================================
-  // 12. RENDER
-  // ========================================
 
   return (
     <Calls currentUserId={user.id} contacts={contacts} history={history} />
