@@ -1,3 +1,4 @@
+
 "use server";
 
 /* ==========================================
@@ -5,9 +6,9 @@
    File #46
    ========================================== */
 
+import { randomUUID } from "node:crypto";
 
 import { createClient } from "@/lib/supabase/server";
-
 import { isValidUuid, normalizePlainText } from "@/lib/security";
 
 import type { ActionResult, Profile } from "@/types";
@@ -58,6 +59,35 @@ async function getAuthenticatedUser() {
     supabase,
     user,
   };
+}
+
+async function logConversationInsertFailure(
+  kind: "direct" | "group",
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  error: { code?: string; message: string },
+) {
+  const { data, error: claimsError } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  let projectHost: string | null = null;
+
+  try {
+    projectHost =
+      new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").host || null;
+  } catch {
+    // Keep diagnostics safe if the deployment URL is malformed.
+  }
+
+  console.error("Conversation insert RLS diagnostic:", {
+    kind,
+    authenticatedUserId: userId,
+    jwtSubject: typeof claims?.sub === "string" ? claims.sub : null,
+    jwtRole: typeof claims?.role === "string" ? claims.role : null,
+    projectHost,
+    claimsError: claimsError?.message ?? null,
+    postgresCode: error.code ?? null,
+    postgresMessage: error.message,
+  });
 }
 
 // ==========================================
@@ -578,17 +608,26 @@ export async function createDirectConversationAction(
       };
     }
 
-    const { data: conversation, error: conversationError } = await supabase
+    // Generate the ID before insertion.
+    // This avoids needing INSERT ... RETURNING under the
+    // conversations SELECT RLS policy.
+    const conversationId = randomUUID();
+
+    const { error: conversationError } = await supabase
       .from("conversations")
       .insert({
+        id: conversationId,
         type: "direct",
         created_by: user.id,
-      })
-      .select("id")
-      .single();
+      });
 
-    if (conversationError || !conversation) {
-      console.error("Direct conversation creation failed:", conversationError);
+    if (conversationError) {
+      await logConversationInsertFailure(
+        "direct",
+        supabase,
+        user.id,
+        conversationError,
+      );
 
       return {
         success: false,
@@ -596,10 +635,11 @@ export async function createDirectConversationAction(
       };
     }
 
+    // The creator must be the first conversation member.
     const { error: ownerError } = await supabase
       .from("conversation_members")
       .insert({
-        conversation_id: conversation.id,
+        conversation_id: conversationId,
         user_id: user.id,
         role: "owner",
       });
@@ -613,10 +653,11 @@ export async function createDirectConversationAction(
       };
     }
 
+    // Add the other participant after the creator becomes owner.
     const { error: memberError } = await supabase
       .from("conversation_members")
       .insert({
-        conversation_id: conversation.id,
+        conversation_id: conversationId,
         user_id: otherUserId,
         role: "member",
       });
@@ -633,7 +674,7 @@ export async function createDirectConversationAction(
     return {
       success: true,
       data: {
-        conversationId: conversation.id,
+        conversationId,
       },
     };
   } catch (error) {
@@ -730,19 +771,28 @@ export async function createGroupConversationAction(
       };
     }
 
-    const { data: conversation, error: conversationError } = await supabase
+    // Generate the ID before insertion.
+    // This avoids needing INSERT ... RETURNING under the
+    // conversations SELECT RLS policy.
+    const conversationId = randomUUID();
+
+    const { error: conversationError } = await supabase
       .from("conversations")
       .insert({
+        id: conversationId,
         type: "group",
         title,
         description: description || null,
         created_by: user.id,
-      })
-      .select("id")
-      .single();
+      });
 
-    if (conversationError || !conversation) {
-      console.error("Group conversation creation failed:", conversationError);
+    if (conversationError) {
+      await logConversationInsertFailure(
+        "group",
+        supabase,
+        user.id,
+        conversationError,
+      );
 
       return {
         success: false,
@@ -750,10 +800,11 @@ export async function createGroupConversationAction(
       };
     }
 
+    // The creator must be the first conversation member.
     const { error: ownerError } = await supabase
       .from("conversation_members")
       .insert({
-        conversation_id: conversation.id,
+        conversation_id: conversationId,
         user_id: user.id,
         role: "owner",
       });
@@ -767,11 +818,12 @@ export async function createGroupConversationAction(
       };
     }
 
+    // Add invited members after the creator becomes owner.
     const { error: membersError } = await supabase
       .from("conversation_members")
       .insert(
         memberIds.map((memberId) => ({
-          conversation_id: conversation.id,
+          conversation_id: conversationId,
           user_id: memberId,
           role: "member" as const,
         })),
@@ -789,7 +841,7 @@ export async function createGroupConversationAction(
     return {
       success: true,
       data: {
-        conversationId: conversation.id,
+        conversationId,
       },
     };
   } catch (error) {
