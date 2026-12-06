@@ -1,13 +1,17 @@
+
 /* ==========================================
    ELORA — INDIVIDUAL STORY PAGE
-   File #50
+   Redesigned — Rose Editorial
    ========================================== */
 
 import { notFound, redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 
-import { createSignedStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
+import {
+  createSignedStorageUrl,
+  STORAGE_BUCKETS,
+} from "@/lib/storage";
 
 import { StoryViewer } from "@/components/updates";
 
@@ -129,13 +133,14 @@ export default async function StoryPage({ params }: StoryPageProps) {
   // ----------------------------------------
 
   if (story.author_id !== user.id) {
-    const { error: viewError } = await supabase.from("story_views").insert({
-      story_id: story.id,
-      viewer_id: user.id,
-    });
+    const { error: viewError } = await supabase
+      .from("story_views")
+      .insert({
+        story_id: story.id,
+        viewer_id: user.id,
+      });
 
-    // A duplicate means this user has already
-    // viewed this story. It is not a fatal error.
+    // Duplicate view means the user has already viewed this story.
 
     if (viewError && viewError.code !== "23505") {
       console.error("Story view could not be recorded:", viewError);
@@ -154,7 +159,8 @@ export default async function StoryPage({ params }: StoryPageProps) {
         author: {
           id: author.id,
           username: author.username,
-          displayName: author.display_name || author.username || "Elora member",
+          displayName:
+            author.display_name || author.username || "Elora member",
           avatarUrl,
         },
         textContent: story.text_content,

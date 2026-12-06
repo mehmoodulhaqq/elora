@@ -1,6 +1,7 @@
+
 /* ==========================================
    ELORA — UPDATES FEED PAGE
-   File #49
+   Redesigned — Rose Editorial
    ========================================== */
 
 import { createClient } from "@/lib/supabase/server";
@@ -29,9 +30,7 @@ async function getStoryMediaUrl(
   supabase: Awaited<ReturnType<typeof createClient>>,
   path: string | null,
 ): Promise<string | null> {
-  if (!path) {
-    return null;
-  }
+  if (!path) return null;
 
   try {
     const result = await createSignedStorageUrl(
@@ -56,9 +55,7 @@ async function getAvatarUrl(
   supabase: Awaited<ReturnType<typeof createClient>>,
   path: string | null,
 ): Promise<string | null> {
-  if (!path) {
-    return null;
-  }
+  if (!path) return null;
 
   try {
     const result = await createSignedStorageUrl(
@@ -89,9 +86,16 @@ export default async function UpdatesPage() {
 
   if (authError || !user) {
     return (
-      <div className="p-6">
-        <div className="app-surface p-6">
-          <h2 className="font-semibold">Your session could not be verified</h2>
+      <div className="mx-auto max-w-4xl p-4 sm:p-6">
+        <div className="app-surface rounded-2xl border border-border/60 p-6 sm:p-8">
+          <div className="mb-4 flex size-11 items-center justify-center rounded-2xl bg-secondary text-primary">
+            <span className="text-lg font-bold">E</span>
+          </div>
+
+          <h2 className="font-semibold">
+            Your session could not be verified
+          </h2>
+
           <p className="mt-2 text-sm text-muted-foreground">
             Please sign in again to view updates.
           </p>
@@ -118,7 +122,7 @@ export default async function UpdatesPage() {
 
     return (
       <div className="mx-auto max-w-4xl p-4 sm:p-6">
-        <div className="app-surface p-6">
+        <div className="app-surface rounded-2xl border border-border/60 p-6 sm:p-8">
           <h2 className="font-semibold">Unable to load updates</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Please refresh the page and try again.
@@ -149,7 +153,6 @@ export default async function UpdatesPage() {
 
   if (profilesError) {
     console.error("Story authors query failed:", profilesError);
-
     return <Updates currentUserId={user.id} stories={[]} />;
   }
 
@@ -173,7 +176,10 @@ export default async function UpdatesPage() {
       .eq("viewer_id", user.id)
       .in("story_id", storyIds),
 
-    supabase.from("story_views").select("story_id").in("story_id", storyIds),
+    supabase
+      .from("story_views")
+      .select("story_id")
+      .in("story_id", storyIds),
   ]);
 
   if (viewerError) {
@@ -184,16 +190,21 @@ export default async function UpdatesPage() {
     console.error("Story view counts query failed:", ownViewsError);
   }
 
-  const viewedStoryIds = new Set((viewerRows ?? []).map((row) => row.story_id));
+  const viewedStoryIds = new Set(
+    (viewerRows ?? []).map((row) => row.story_id),
+  );
 
   const viewCounts = new Map<string, number>();
 
   for (const row of ownStoryViews ?? []) {
-    viewCounts.set(row.story_id, (viewCounts.get(row.story_id) ?? 0) + 1);
+    viewCounts.set(
+      row.story_id,
+      (viewCounts.get(row.story_id) ?? 0) + 1,
+    );
   }
 
   // ========================================
-  // 8. BUILD STORY FEED ITEMS
+  // 8. BUILD AVATAR URL MAP
   // ========================================
 
   const authorAvatarPaths = [
@@ -206,11 +217,16 @@ export default async function UpdatesPage() {
 
   const avatarEntries = await Promise.all(
     authorAvatarPaths.map(
-      async (path) => [path, await getAvatarUrl(supabase, path)] as const,
+      async (path) =>
+        [path, await getAvatarUrl(supabase, path)] as const,
     ),
   );
 
   const avatarUrlMap = new Map(avatarEntries);
+
+  // ========================================
+  // 9. BUILD STORY FEED ITEMS
+  // ========================================
 
   const feedItems: StoryFeedItem[] = await Promise.all(
     storyRows.map(async (story) => {
@@ -226,7 +242,10 @@ export default async function UpdatesPage() {
           : null,
       };
 
-      const mediaUrl = await getStoryMediaUrl(supabase, story.media_path);
+      const mediaUrl = await getStoryMediaUrl(
+        supabase,
+        story.media_path,
+      );
 
       return {
         id: story.id,
@@ -246,7 +265,7 @@ export default async function UpdatesPage() {
   );
 
   // ========================================
-  // 9. RENDER
+  // 10. RENDER
   // ========================================
 
   return <Updates currentUserId={user.id} stories={feedItems} />;
