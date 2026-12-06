@@ -193,7 +193,7 @@ export default async function UpdatesPage() {
           console.error("Story author avatar URLs could not be created:", error);
           return [];
         })
-      : Promise.resolve([]),
+      : Promise.resolve([])
   );
 
   const avatarUrlMap = new Map(

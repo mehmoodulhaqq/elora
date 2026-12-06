@@ -195,7 +195,7 @@ export default async function ChatsPage() {
           </h1>
 
           <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
-            We couldn't retrieve your chat information. Please refresh the
+            We couldn&apos;t retrieve your chat information. Please refresh the
             page and try again.
           </p>
         </div>

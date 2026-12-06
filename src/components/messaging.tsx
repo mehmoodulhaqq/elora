@@ -261,10 +261,6 @@ export default function Messaging({
     const loadVersion = ++messageLoadVersionRef.current;
     let active = true;
     const supabase = createClient();
-    setMessages([]);
-    setLoading(true);
-    setError(null);
-
     async function initialize() {
       try {
         await refreshMessages();

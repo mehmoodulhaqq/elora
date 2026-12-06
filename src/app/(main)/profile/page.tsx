@@ -296,6 +296,7 @@ export default async function ProfilePage() {
   return (
     <main className="mx-auto w-full max-w-5xl space-y-6 p-3 sm:p-5 lg:p-8">
       <ProfileScreen
+        key={`${profile.id}:${profile.updated_at}:${avatarUrl ?? ""}:${bannerUrl ?? ""}`}
         profile={profile as Profile}
         avatarUrl={avatarUrl}
         bannerUrl={bannerUrl}

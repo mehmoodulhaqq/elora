@@ -79,7 +79,11 @@ export default function EloraAI() {
   }, []);
 
   useEffect(() => {
-    if (open) void loadConversation();
+    if (!open) return;
+    const timeout = window.setTimeout(() => {
+      void loadConversation();
+    }, 0);
+    return () => window.clearTimeout(timeout);
   }, [open, loadConversation]);
 
   useEffect(() => {

@@ -156,7 +156,7 @@ export default function EloraAIPage({ initialConversationId, initialMessages, in
       if (result.data.conversationId) setConversationId(result.data.conversationId);
       setMessages((previous) => [
         ...previous,
-        createMessage("assistant", result.data!.text),
+        createMessage("assistant", result.data!.text ?? ""),
       ]);
       window.dispatchEvent(new CustomEvent("elora-ai-conversation-changed", { detail: result.data.conversationId ?? conversationId }));
     } catch (requestError) {

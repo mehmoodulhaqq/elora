@@ -67,21 +67,6 @@ export default function ProfileScreen({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  // Keep local state in sync after a server refresh.
-  useEffect(() => {
-    setDisplayName(profile.display_name ?? "");
-    setUsername(profile.username ?? "");
-    setAbout(profile.about ?? "");
-    setAvatarUrl(initialAvatarUrl);
-    setBannerUrl(initialBannerUrl);
-  }, [
-    profile.display_name,
-    profile.username,
-    profile.about,
-    initialAvatarUrl,
-    initialBannerUrl,
-  ]);
-
   // Release temporary preview URLs when replaced or unmounted.
   useEffect(() => {
     return () => {

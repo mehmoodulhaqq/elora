@@ -137,16 +137,6 @@ export default function Appearance({
 
   const activeThemeId = preferences.globalThemeId ?? FALLBACK_THEME_ID;
 
-  // Keep local preferences in sync when the parent loads a new saved record.
-  useEffect(() => {
-    if (!initialPreferences) return;
-
-    setPreferences({
-      ...DEFAULT_APPEARANCE_PREFERENCES,
-      ...initialPreferences,
-    });
-  }, [initialPreferences]);
-
   // Apply theme and motion preferences immediately.
   useEffect(() => {
     const root = document.documentElement;

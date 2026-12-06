@@ -19,7 +19,6 @@ import { useRouter } from "next/navigation";
 
 import {
   ArrowLeft,
-  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -34,7 +33,6 @@ import {
   Eye,
   Sparkles,
   Play,
-  Image as ImageIcon,
   CirclePlus,
 } from "lucide-react";
 
