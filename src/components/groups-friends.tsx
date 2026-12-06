@@ -50,6 +50,8 @@ export default function GroupsFriends({
 
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SocialProfile[]>([]);
+  const [visibleFriends, setVisibleFriends] = useState(friends);
+  const [visibleRequests, setVisibleRequests] = useState(incomingRequests);
   const [searchError, setSearchError] = useState<string | null>(null);
 
   const [groupName, setGroupName] = useState("");
@@ -106,21 +108,23 @@ export default function GroupsFriends({
   function handleSendRequest(userId: string) {
     setError(null);
     setNotice(null);
+    const person = searchResults.find((item) => item.id === userId);
+    setSearchResults((current) => current.filter((item) => item.id !== userId));
 
     startTransition(async () => {
       const result = await sendFriendRequestAction(userId);
 
       if (!result.success) {
+        if (person) {
+          setSearchResults((current) => current.some((item) => item.id === person.id)
+            ? current
+            : [...current, person]);
+        }
         setError(result.error ?? "The request could not be sent.");
         return;
       }
 
       setNotice("Friend request sent.");
-      setSearchResults((current) =>
-        current.filter((person) => person.id !== userId),
-      );
-
-      router.refresh();
     });
   }
 
@@ -131,11 +135,26 @@ export default function GroupsFriends({
   function handleRespond(requestId: string, accept: boolean) {
     setError(null);
     setNotice(null);
+    const request = visibleRequests.find((item) => item.id === requestId);
+    setVisibleRequests((current) => current.filter((item) => item.id !== requestId));
+    if (accept && request) {
+      setVisibleFriends((current) => current.some((friend) => friend.id === request.profile.id)
+        ? current
+        : [...current, request.profile]);
+    }
 
     startTransition(async () => {
       const result = await respondToFriendRequestAction(requestId, accept);
 
       if (!result.success) {
+        if (request) {
+          setVisibleRequests((current) => current.some((item) => item.id === request.id)
+            ? current
+            : [...current, request]);
+          if (accept) {
+            setVisibleFriends((current) => current.filter((friend) => friend.id !== request.profile.id));
+          }
+        }
         setError(result.error ?? "The friend request could not be updated.");
         return;
       }
@@ -144,7 +163,6 @@ export default function GroupsFriends({
         accept ? "Friend request accepted." : "Friend request declined.",
       );
 
-      router.refresh();
     });
   }
 
@@ -259,17 +277,17 @@ export default function GroupsFriends({
           </div>
 
           <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-            {incomingRequests.length}
+            {visibleRequests.length}
           </span>
         </div>
 
-        {incomingRequests.length === 0 ? (
+        {visibleRequests.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
             You have no pending friend requests.
           </p>
         ) : (
           <div className="divide-y divide-border">
-            {incomingRequests.map((request) => (
+            {visibleRequests.map((request) => (
               <div key={request.id} className="flex items-center gap-3 py-3">
                 <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
                   {request.profile.avatarUrl ? (
@@ -422,17 +440,17 @@ export default function GroupsFriends({
           </div>
 
           <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-            {friends.length}
+            {visibleFriends.length}
           </span>
         </div>
 
-        {friends.length === 0 ? (
+        {visibleFriends.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
             Your friends will appear here when you connect with people.
           </p>
         ) : (
           <div className="divide-y divide-border">
-            {friends.map((friend) => (
+            {visibleFriends.map((friend) => (
               <div key={friend.id} className="flex items-center gap-3 py-3">
                 <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
                   {friend.avatarUrl ? (
@@ -485,7 +503,7 @@ export default function GroupsFriends({
           </p>
         </div>
 
-        {friends.length === 0 ? (
+        {visibleFriends.length === 0 ? (
           <p className="rounded-xl bg-surface-muted p-4 text-sm text-muted-foreground">
             Add friends before creating a group conversation.
           </p>
@@ -515,7 +533,7 @@ export default function GroupsFriends({
               </p>
 
               <div className="max-h-52 space-y-1 overflow-y-auto rounded-xl border border-border p-2">
-                {friends.map((friend) => (
+                {visibleFriends.map((friend) => (
                   <label
                     key={friend.id}
                     className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-surface-muted"

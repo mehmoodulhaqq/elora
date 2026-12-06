@@ -672,12 +672,17 @@ export default function Updates({ currentUserId, stories }: UpdatesProps) {
   const router = useRouter();
 
   const [composerOpen, setComposerOpen] = useState(false);
+  const [optimisticallyDeletedStories, setOptimisticallyDeletedStories] =
+    useState<Set<string>>(() => new Set());
   const [deletingStoryId, setDeletingStoryId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const visibleStories = stories.filter(
+    (story) => !optimisticallyDeletedStories.has(story.id),
+  );
   const groupedStories = new Map<string, StoryFeedItem[]>();
 
-  for (const story of stories) {
+  for (const story of visibleStories) {
     const existing = groupedStories.get(story.author.id) ?? [];
     existing.push(story);
     groupedStories.set(story.author.id, existing);
@@ -719,6 +724,7 @@ export default function Updates({ currentUserId, stories }: UpdatesProps) {
 
     setError(null);
     setDeletingStoryId(story.id);
+    setOptimisticallyDeletedStories((current) => new Set(current).add(story.id));
 
     try {
       const supabase = createClient();
@@ -731,6 +737,11 @@ export default function Updates({ currentUserId, stories }: UpdatesProps) {
 
       if (deleteError) {
         console.error("Story deletion failed:", deleteError);
+        setOptimisticallyDeletedStories((current) => {
+          const next = new Set(current);
+          next.delete(story.id);
+          return next;
+        });
         setError("This update could not be deleted.");
         return;
       }
@@ -745,20 +756,24 @@ export default function Updates({ currentUserId, stories }: UpdatesProps) {
         }
       }
 
-      router.refresh();
     } catch (deleteError) {
       console.error("Story deletion failed:", deleteError);
+      setOptimisticallyDeletedStories((current) => {
+        const next = new Set(current);
+        next.delete(story.id);
+        return next;
+      });
       setError("This update could not be deleted.");
     } finally {
       setDeletingStoryId(null);
     }
   }
 
-  const ownStories = stories.filter(
+  const ownStories = visibleStories.filter(
     (story) => story.author.id === currentUserId,
   );
 
-  const otherStories = stories.filter(
+  const otherStories = visibleStories.filter(
     (story) => story.author.id !== currentUserId,
   );
 

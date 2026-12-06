@@ -5,8 +5,6 @@
    File #39
    ========================================== */
 
-import { revalidatePath } from "next/cache";
-
 import { createClient } from "@/lib/supabase/server";
 
 import { isValidUuid, normalizePlainText } from "@/lib/security";
@@ -111,13 +109,6 @@ export async function sendMessageAction(
   }
 
   // ----------------------------------------
-  // Revalidate affected pages
-  // ----------------------------------------
-
-  revalidatePath("/chats");
-  revalidatePath(`/chats/${conversationId}`);
-
-  // ----------------------------------------
   // Return normalized result
   // ----------------------------------------
 
@@ -198,8 +189,6 @@ export async function markConversationReadAction(
   // ----------------------------------------
   // Revalidate chat list
   // ----------------------------------------
-
-  revalidatePath("/chats");
 
   return {
     success: true,

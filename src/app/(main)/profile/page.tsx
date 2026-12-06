@@ -6,7 +6,8 @@
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
-import { createSignedStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
+import { getAuthContext } from "@/lib/supabase/auth";
+import { createSignedStorageUrl, createSignedStorageUrls, STORAGE_BUCKETS } from "@/lib/storage";
 
 import ProfileScreen from "@/components/profile-screen";
 import GroupsFriends from "@/components/groups-friends";
@@ -66,16 +67,11 @@ function mapSocialProfile(
 // ==========================================
 
 export default async function ProfilePage() {
-  const supabase = await createClient();
+  const { supabase, user, error: authError } = await getAuthContext();
 
   // ----------------------------------------
   // Authenticate user
   // ----------------------------------------
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
 
   if (authError || !user) {
     redirect("/welcome");
@@ -85,13 +81,31 @@ export default async function ProfilePage() {
   // Load current profile
   // ----------------------------------------
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select(
-      "id, username, display_name, about, avatar_path, banner_path, created_at, updated_at",
-    )
-    .eq("id", user.id)
-    .maybeSingle();
+  const [profileResult, friendshipsResult, requestsResult] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select(
+          "id, username, display_name, about, avatar_path, banner_path, created_at, updated_at",
+        )
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("friendships")
+        .select("user_low, user_high")
+        .or(`user_low.eq.${user.id},user_high.eq.${user.id}`),
+      supabase
+        .from("friend_requests")
+        .select("id, sender_id")
+        .eq("recipient_id", user.id)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false })
+        .limit(50),
+    ]);
+
+  const { data: profile, error: profileError } = profileResult;
+  const { data: friendships, error: friendshipsError } = friendshipsResult;
+  const { data: requests, error: requestsError } = requestsResult;
 
   if (profileError) {
     console.error("Profile query failed:", profileError);
@@ -105,12 +119,6 @@ export default async function ProfilePage() {
   // ----------------------------------------
   // Load friendships
   // ----------------------------------------
-
-  const { data: friendships, error: friendshipsError } =
-    await supabase
-      .from("friendships")
-      .select("user_low, user_high")
-      .or(`user_low.eq.${user.id},user_high.eq.${user.id}`);
 
   if (friendshipsError) {
     console.error("Friendship query failed:", friendshipsError);
@@ -128,39 +136,8 @@ export default async function ProfilePage() {
   ];
 
   // ----------------------------------------
-  // Load friend profiles
-  // ----------------------------------------
-
-  const { data: friendProfiles, error: friendProfilesError } =
-    friendIds.length > 0
-      ? await supabase
-          .from("profiles")
-          .select(
-            "id, username, display_name, about, avatar_path, banner_path, created_at, updated_at",
-          )
-          .in("id", friendIds)
-      : {
-          data: [] as Profile[],
-          error: null,
-        };
-
-  if (friendProfilesError) {
-    console.error("Friend profile query failed:", friendProfilesError);
-    throw new Error("Your friends could not be loaded.");
-  }
-
-  // ----------------------------------------
   // Load incoming friend requests
   // ----------------------------------------
-
-  const { data: requests, error: requestsError } =
-    await supabase
-      .from("friend_requests")
-      .select("id, sender_id")
-      .eq("recipient_id", user.id)
-      .eq("status", "pending")
-      .order("created_at", { ascending: false })
-      .limit(50);
 
   if (requestsError) {
     console.error("Incoming friend request query failed:", requestsError);
@@ -175,18 +152,32 @@ export default async function ProfilePage() {
   // Load requester profiles
   // ----------------------------------------
 
-  const { data: requesterProfiles, error: requesterProfilesError } =
+  const [friendProfilesResult, requesterProfilesResult] = await Promise.all([
+    friendIds.length > 0
+      ? supabase
+          .from("profiles")
+          .select(
+            "id, username, display_name, about, avatar_path, banner_path, created_at, updated_at",
+          )
+          .in("id", friendIds)
+      : Promise.resolve({ data: [] as Profile[], error: null }),
     requesterIds.length > 0
-      ? await supabase
+      ? supabase
           .from("profiles")
           .select(
             "id, username, display_name, about, avatar_path, banner_path, created_at, updated_at",
           )
           .in("id", requesterIds)
-      : {
-          data: [] as Profile[],
-          error: null,
-        };
+      : Promise.resolve({ data: [] as Profile[], error: null }),
+  ]);
+
+  const { data: friendProfiles, error: friendProfilesError } = friendProfilesResult;
+  const { data: requesterProfiles, error: requesterProfilesError } = requesterProfilesResult;
+
+  if (friendProfilesError) {
+    console.error("Friend profile query failed:", friendProfilesError);
+    throw new Error("Your friends could not be loaded.");
+  }
 
   if (requesterProfilesError) {
     console.error(
@@ -221,26 +212,27 @@ export default async function ProfilePage() {
     ),
   ];
 
-  const avatarEntries = await Promise.all(
-    avatarPaths.map(
-      async (path) =>
-        [
-          path,
-          await getSignedImageUrl(
-            supabase,
-            STORAGE_BUCKETS.avatars,
-            path,
-          ),
-        ] as const,
+  const [avatarFiles, bannerUrl] = await Promise.all([
+    avatarPaths.length > 0
+      ? createSignedStorageUrls(
+          supabase,
+          STORAGE_BUCKETS.avatars,
+          avatarPaths,
+          3600,
+        ).catch((error: unknown) => {
+          console.error("Profile avatar URLs could not be created:", error);
+          return [];
+        })
+      : Promise.resolve([]),
+    getSignedImageUrl(
+      supabase,
+      STORAGE_BUCKETS.banners,
+      profile.banner_path,
     ),
-  );
+  ]);
 
-  const avatarUrlMap = new Map(avatarEntries);
-
-  const bannerUrl = await getSignedImageUrl(
-    supabase,
-    STORAGE_BUCKETS.banners,
-    profile.banner_path,
+  const avatarUrlMap = new Map(
+    avatarFiles.map((file) => [file.path, file.signedUrl]),
   );
 
   // ----------------------------------------

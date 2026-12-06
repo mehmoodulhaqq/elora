@@ -4,8 +4,8 @@
    Redesigned — Rose Editorial
    ========================================== */
 
-import { createClient } from "@/lib/supabase/server";
-import { createSignedStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
+import { getAuthContext } from "@/lib/supabase/auth";
+import { createSignedStorageUrls, STORAGE_BUCKETS } from "@/lib/storage";
 
 import Updates, { type StoryFeedItem } from "@/components/updates";
 
@@ -26,63 +26,16 @@ interface StoryAuthor {
 // 2. SIGNED MEDIA URL
 // ==========================================
 
-async function getStoryMediaUrl(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  path: string | null,
-): Promise<string | null> {
-  if (!path) return null;
-
-  try {
-    const result = await createSignedStorageUrl(
-      supabase,
-      STORAGE_BUCKETS.storyMedia,
-      path,
-      3600,
-    );
-
-    return result.signedUrl;
-  } catch (error) {
-    console.error("Story media URL creation failed:", error);
-    return null;
-  }
-}
-
 // ==========================================
 // 3. SIGNED AVATAR URL
 // ==========================================
-
-async function getAvatarUrl(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  path: string | null,
-): Promise<string | null> {
-  if (!path) return null;
-
-  try {
-    const result = await createSignedStorageUrl(
-      supabase,
-      STORAGE_BUCKETS.avatars,
-      path,
-      3600,
-    );
-
-    return result.signedUrl;
-  } catch (error) {
-    console.error("Story author avatar URL failed:", error);
-    return null;
-  }
-}
 
 // ==========================================
 // 4. PAGE
 // ==========================================
 
 export default async function UpdatesPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const { supabase, user, error: authError } = await getAuthContext();
 
   if (authError || !user) {
     return (
@@ -139,17 +92,32 @@ export default async function UpdatesPage() {
   }
 
   // ========================================
-  // 6. LOAD AUTHORS
+  // 6. LOAD AUTHORS AND STORY VIEWS IN PARALLEL
   // ========================================
 
   const authorIds = [...new Set(storyRows.map((story) => story.author_id))];
+  const storyIds = storyRows.map((story) => story.id);
 
-  const { data: profiles, error: profilesError } = await supabase
-    .from("profiles")
-    .select(
-      "id, username, display_name, about, avatar_path, banner_path, created_at, updated_at",
-    )
-    .in("id", authorIds);
+  const [profilesResult, viewerRowsResult, ownStoryViewsResult] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select(
+          "id, username, display_name, about, avatar_path, banner_path, created_at, updated_at",
+        )
+        .in("id", authorIds),
+      supabase
+        .from("story_views")
+        .select("story_id")
+        .eq("viewer_id", user.id)
+        .in("story_id", storyIds),
+      supabase
+        .from("story_views")
+        .select("story_id")
+        .in("story_id", storyIds),
+    ]);
+
+  const { data: profiles, error: profilesError } = profilesResult;
 
   if (profilesError) {
     console.error("Story authors query failed:", profilesError);
@@ -160,27 +128,8 @@ export default async function UpdatesPage() {
     ((profiles ?? []) as Profile[]).map((profile) => [profile.id, profile]),
   );
 
-  // ========================================
-  // 7. LOAD STORY VIEWS
-  // ========================================
-
-  const storyIds = storyRows.map((story) => story.id);
-
-  const [
-    { data: viewerRows, error: viewerError },
-    { data: ownStoryViews, error: ownViewsError },
-  ] = await Promise.all([
-    supabase
-      .from("story_views")
-      .select("story_id")
-      .eq("viewer_id", user.id)
-      .in("story_id", storyIds),
-
-    supabase
-      .from("story_views")
-      .select("story_id")
-      .in("story_id", storyIds),
-  ]);
+  const { data: viewerRows, error: viewerError } = viewerRowsResult;
+  const { data: ownStoryViews, error: ownViewsError } = ownStoryViewsResult;
 
   if (viewerError) {
     console.error("Story viewed-state query failed:", viewerError);
@@ -215,14 +164,44 @@ export default async function UpdatesPage() {
     ),
   ];
 
-  const avatarEntries = await Promise.all(
-    authorAvatarPaths.map(
-      async (path) =>
-        [path, await getAvatarUrl(supabase, path)] as const,
+  const storyMediaPaths = [
+    ...new Set(
+      storyRows
+        .map((story) => story.media_path)
+        .filter((path): path is string => Boolean(path)),
     ),
-  );
+  ];
+  const [avatarFiles, mediaFiles] = await Promise.all([
+    authorAvatarPaths.length > 0
+      ? createSignedStorageUrls(
+          supabase,
+          STORAGE_BUCKETS.avatars,
+          authorAvatarPaths,
+          3600,
+        ).catch((error: unknown) => {
+          console.error("Story author avatar URLs could not be created:", error);
+          return [];
+        })
+      : Promise.resolve([]),
+    storyMediaPaths.length > 0
+      ? createSignedStorageUrls(
+          supabase,
+          STORAGE_BUCKETS.storyMedia,
+          storyMediaPaths,
+          3600,
+        ).catch((error: unknown) => {
+          console.error("Story media URLs could not be created:", error);
+          return [];
+        })
+      : Promise.resolve([]),
+  ]);
 
-  const avatarUrlMap = new Map(avatarEntries);
+  const avatarUrlMap = new Map(
+    avatarFiles.map((file) => [file.path, file.signedUrl]),
+  );
+  const storyMediaUrlMap = new Map(
+    mediaFiles.map((file) => [file.path, file.signedUrl]),
+  );
 
   // ========================================
   // 9. BUILD STORY FEED ITEMS
@@ -242,10 +221,9 @@ export default async function UpdatesPage() {
           : null,
       };
 
-      const mediaUrl = await getStoryMediaUrl(
-        supabase,
-        story.media_path,
-      );
+      const mediaUrl = story.media_path
+        ? storyMediaUrlMap.get(story.media_path) ?? null
+        : null;
 
       return {
         id: story.id,

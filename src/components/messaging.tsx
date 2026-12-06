@@ -42,7 +42,9 @@ type MessageItem = Pick<
   | "created_at"
   | "edited_at"
   | "deleted_at"
->;
+> & {
+  deliveryStatus?: "pending";
+};
 
 interface MessagingProps {
   conversationId: string;
@@ -110,6 +112,23 @@ function getMessageContent(message: MessageItem): string {
   return labels[message.message_type] ?? "Message";
 }
 
+function upsertMessage(
+  messages: MessageItem[],
+  incoming: MessageItem,
+): MessageItem[] {
+  const existingIndex = messages.findIndex((message) => message.id === incoming.id);
+  const next = [...messages];
+
+  if (existingIndex >= 0) next[existingIndex] = incoming;
+  else next.push(incoming);
+
+  return next.sort(
+    (first, second) =>
+      new Date(first.created_at).getTime() -
+      new Date(second.created_at).getTime(),
+  );
+}
+
 function MessageBubble({
   message,
   ownMessage,
@@ -161,10 +180,16 @@ function MessageBubble({
           {ownMessage && !deleted && (
             <span
               className="inline-flex items-center gap-1 text-[10px] opacity-70"
-              title="Message sent"
+              title={message.deliveryStatus === "pending" ? "Sending message" : "Message sent"}
             >
-              {message.edited_at && <span>Edited</span>}
-              <Check size={13} strokeWidth={2} aria-label="Sent" />
+              {message.deliveryStatus === "pending" ? (
+                <span>Sending…</span>
+              ) : (
+                <>
+                  {message.edited_at && <span>Edited</span>}
+                  <Check size={13} strokeWidth={2} aria-label="Sent" />
+                </>
+              )}
             </span>
           )}
 
@@ -195,6 +220,7 @@ export default function Messaging({
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const mountedRef = useRef(true);
+  const hasConnectedOnceRef = useRef(false);
   const shouldStickToBottomRef = useRef(true);
 
   const refreshMessages = useCallback(async () => {
@@ -253,19 +279,62 @@ export default function Messaging({
 
     void initialize();
 
+    function handleMessageChange(payload: unknown) {
+      if (!active) return;
+      if (typeof payload !== "object" || payload === null) return;
+
+      const change = payload as {
+        eventType?: string;
+        new?: Record<string, unknown>;
+        old?: Record<string, unknown>;
+      };
+
+      if (change.eventType === "DELETE") {
+        const deletedId = change.old?.id;
+        if (typeof deletedId === "string") {
+          setMessages((current) => current.filter((message) => message.id !== deletedId));
+        }
+        return;
+      }
+
+      const row = change.new;
+      if (!row) return;
+      if (
+        typeof row.id !== "string" ||
+        typeof row.conversation_id !== "string" ||
+        typeof row.sender_id !== "string" ||
+        typeof row.created_at !== "string"
+      ) {
+        return;
+      }
+
+      const message = row as unknown as MessageItem;
+      if (message.sender_id === currentUserId && change.eventType === "INSERT") {
+        return;
+      }
+
+      setMessages((current) => upsertMessage(current, message));
+
+      if (change.eventType === "INSERT" && message.sender_id !== currentUserId) {
+        void markAsRead();
+      }
+    }
+
     const channel = subscribeToConversationMessages(
       supabase,
       conversationId,
-      () => {
-        void refreshMessages()
-          .then(() => markAsRead())
-          .catch((refreshError) => {
-            console.error("Realtime message refresh failed:", refreshError);
-          });
-      },
+      handleMessageChange,
       (status) => {
         if (!active) return;
-        if (status === "SUBSCRIBED") setConnectionState("connected");
+        if (status === "SUBSCRIBED") {
+          setConnectionState("connected");
+          if (hasConnectedOnceRef.current) {
+            void refreshMessages().then(() => markAsRead()).catch((refreshError) => {
+              console.error("Messages could not be reconciled after reconnect:", refreshError);
+            });
+          }
+          hasConnectedOnceRef.current = true;
+        }
         else if (
           status === "CHANNEL_ERROR" ||
           status === "TIMED_OUT" ||
@@ -295,7 +364,7 @@ export default function Messaging({
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       void supabase.removeChannel(channel);
     };
-  }, [conversationId, markAsRead, refreshMessages]);
+  }, [conversationId, currentUserId, markAsRead, refreshMessages]);
 
   useEffect(() => {
     if (!shouldStickToBottomRef.current) return;
@@ -325,20 +394,52 @@ export default function Messaging({
     shouldStickToBottomRef.current = true;
     setSending(true);
     setError(null);
+    const optimisticId = `pending-${crypto.randomUUID()}`;
+    const optimisticMessage: MessageItem = {
+      id: optimisticId,
+      conversation_id: conversationId,
+      sender_id: currentUserId,
+      body,
+      message_type: "text",
+      created_at: new Date().toISOString(),
+      edited_at: null,
+      deleted_at: null,
+      deliveryStatus: "pending",
+    };
+    setMessages((current) => upsertMessage(current, optimisticMessage));
+    setMessageText("");
+    if (textareaRef.current) textareaRef.current.style.height = "auto";
 
     try {
       const result = await sendMessageAction(conversationId, body);
-      if (!result.success) {
+      if (!result.success || !result.data) {
+        setMessages((current) => current.filter((message) => message.id !== optimisticId));
+        setMessageText(body);
         setError(result.error ?? "Your message could not be sent.");
         return;
       }
 
-      setMessageText("");
-      if (textareaRef.current) textareaRef.current.style.height = "auto";
-      await refreshMessages();
+      const savedMessage: MessageItem = {
+        id: result.data.id,
+        conversation_id: result.data.conversationId,
+        sender_id: result.data.senderId,
+        body: result.data.body,
+        message_type: result.data.messageType,
+        created_at: result.data.createdAt,
+        edited_at: result.data.editedAt,
+        deleted_at: result.data.deletedAt,
+      };
+      setMessages((current) =>
+        upsertMessage(
+          current.filter((message) => message.id !== optimisticId),
+          savedMessage,
+        ),
+      );
       await markAsRead();
       textareaRef.current?.focus();
     } catch (sendError) {
+      setMessages((current) => current.filter((message) => message.id !== optimisticId));
+      setMessageText(body);
       console.error("Message send failed:", sendError);
       setError(
         getSafeErrorMessage(

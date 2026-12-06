@@ -151,13 +151,32 @@ export async function createSignedStorageUrls(
 ): Promise<SignedStorageFile[]> {
   const uniquePaths = [...new Set(paths)];
 
-  const results = await Promise.all(
-    uniquePaths.map((path) =>
-      createSignedStorageUrl(client, bucket, path, expiresInSeconds),
-    ),
+  if (uniquePaths.length === 0) {
+    return [];
+  }
+
+  if (uniquePaths.some((path) => !isSafeStoragePath(path))) {
+    throw new Error("One or more storage paths are invalid.");
+  }
+
+  const expiresIn = Math.max(
+    60,
+    Math.min(Math.floor(expiresInSeconds), 604800),
   );
 
-  return results;
+  const { data, error } = await client.storage
+    .from(bucket)
+    .createSignedUrls(uniquePaths, expiresIn);
+
+  if (error) {
+    throw new Error(`Could not create file URLs: ${error.message}`);
+  }
+
+  return (data ?? []).flatMap((file) =>
+    file.path && file.signedUrl
+      ? [{ bucket, path: file.path, signedUrl: file.signedUrl }]
+      : [],
+  );
 }
 
 // ==========================================

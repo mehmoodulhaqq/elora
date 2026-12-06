@@ -5,12 +5,14 @@
    ========================================== */
 
 import type { ReactNode } from "react";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import AppShell from "@/components/app-shell";
+import MainLoading from "@/app/(main)/loading";
 
 import { getThemeOrFallback } from "@/lib/appearance";
-import { createClient } from "@/lib/supabase/server";
+import { getAuthContext } from "@/lib/supabase/auth";
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -20,16 +22,21 @@ interface MainLayoutProps {
    AUTHENTICATED APPLICATION LAYOUT
    ========================================== */
 
-export default async function MainLayout({
+export default function MainLayout({
+  children,
+}: Readonly<MainLayoutProps>) {
+  return (
+    <Suspense fallback={<MainLoading />}>
+      <AuthenticatedLayout>{children}</AuthenticatedLayout>
+    </Suspense>
+  );
+}
+
+async function AuthenticatedLayout({
   children,
 }: Readonly<MainLayoutProps>) {
   // Authenticate the current user.
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const { supabase, user, error: authError } = await getAuthContext();
 
   if (authError || !user) {
     redirect("/welcome");

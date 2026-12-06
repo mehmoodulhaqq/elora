@@ -10,31 +10,12 @@ import {
 } from "lucide-react";
 
 import Messaging from "@/components/messaging";
-import { createClient } from "@/lib/supabase/server";
-import { createSignedStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
+import { getAuthContext } from "@/lib/supabase/auth";
+import { createSignedStorageUrls, STORAGE_BUCKETS } from "@/lib/storage";
 import { isValidUuid } from "@/lib/security";
 
 interface ConversationPageProps {
   params: Promise<{ conversationId: string }>;
-}
-
-async function getAvatarUrl(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  path: string | null,
-): Promise<string | null> {
-  if (!path) return null;
-
-  try {
-    const result = await createSignedStorageUrl(
-      supabase,
-      STORAGE_BUCKETS.avatars,
-      path,
-      3600,
-    );
-    return result.signedUrl;
-  } catch {
-    return null;
-  }
 }
 
 export default async function ConversationPage({
@@ -44,12 +25,7 @@ export default async function ConversationPage({
 
   if (!isValidUuid(conversationId)) notFound();
 
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const { supabase, user, error: authError } = await getAuthContext();
 
   if (authError || !user) redirect("/welcome");
 
@@ -62,18 +38,22 @@ export default async function ConversationPage({
 
   if (membershipError || !membership) notFound();
 
-  const { data: conversation, error: conversationError } = await supabase
-    .from("conversations")
-    .select("id, type, title, description, avatar_path, created_by, created_at")
-    .eq("id", conversationId)
-    .maybeSingle();
+  const [conversationResult, membersResult] = await Promise.all([
+    supabase
+      .from("conversations")
+      .select("id, type, title, description, avatar_path, created_by, created_at")
+      .eq("id", conversationId)
+      .maybeSingle(),
+    supabase
+      .from("conversation_members")
+      .select("user_id, role, joined_at")
+      .eq("conversation_id", conversationId),
+  ]);
+
+  const { data: conversation, error: conversationError } = conversationResult;
+  const { data: members, error: membersError } = membersResult;
 
   if (conversationError || !conversation) notFound();
-
-  const { data: members, error: membersError } = await supabase
-    .from("conversation_members")
-    .select("user_id, role, joined_at")
-    .eq("conversation_id", conversationId);
 
   if (membersError) {
     console.error("Conversation members query failed:", membersError);
@@ -127,13 +107,23 @@ export default async function ConversationPage({
     ...new Set(avatarPaths.filter((path): path is string => Boolean(path))),
   ];
 
-  const avatarEntries = await Promise.all(
-    uniqueAvatarPaths.map(
-      async (path) => [path, await getAvatarUrl(supabase, path)] as const,
-    ),
-  );
+  let avatarUrlMap = new Map<string, string>();
 
-  const avatarUrlMap = new Map(avatarEntries);
+  if (uniqueAvatarPaths.length > 0) {
+    try {
+      const avatarFiles = await createSignedStorageUrls(
+        supabase,
+        STORAGE_BUCKETS.avatars,
+        uniqueAvatarPaths,
+        3600,
+      );
+      avatarUrlMap = new Map(
+        avatarFiles.map((file) => [file.path, file.signedUrl]),
+      );
+    } catch (error) {
+      console.error("Conversation avatar URLs could not be created:", error);
+    }
+  }
 
   const conversationAvatarUrl = conversation.avatar_path
     ? avatarUrlMap.get(conversation.avatar_path) ?? null

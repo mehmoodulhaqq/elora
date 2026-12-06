@@ -278,7 +278,23 @@ export type Database = {
 
     Views: Record<string, never>;
 
-    Functions: Record<string, never>;
+    Functions: {
+      get_chat_list_summaries: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          conversation_id: string;
+          last_read_at: string | null;
+          pinned_at: string | null;
+          latest_message_id: string | null;
+          latest_sender_id: string | null;
+          latest_body: string | null;
+          latest_message_type: MessageType | null;
+          latest_created_at: string | null;
+          latest_deleted_at: string | null;
+          unread_count: number;
+        }[];
+      };
+    };
 
     Enums: Record<string, never>;
 

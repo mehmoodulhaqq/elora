@@ -5,7 +5,7 @@
 
 import { redirect } from "next/navigation";
 
-import { createClient } from "@/lib/supabase/server";
+import { getAuthContext } from "@/lib/supabase/auth";
 
 import Calls, {
   type CallContact,
@@ -13,12 +13,7 @@ import Calls, {
 } from "@/components/calls";
 
 export default async function CallsPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const { supabase, user, error: authError } = await getAuthContext();
 
   if (authError || !user) {
     redirect("/welcome");
@@ -48,27 +43,37 @@ export default async function CallsPage() {
     ...new Set((participationRows ?? []).map((row) => row.call_id)),
   ];
 
-  const { data: callRows, error: callsError } = callIds.length
-    ? await supabase
-        .from("calls")
-        .select(
-          "id, conversation_id, initiated_by, call_type, status, started_at, ended_at, created_at",
-        )
-        .in("id", callIds)
-        .order("created_at", { ascending: false })
-        .limit(50)
-    : { data: [], error: null };
+  const [callResult, participantsResult, membershipsResult] =
+    await Promise.all([
+      callIds.length
+        ? supabase
+            .from("calls")
+            .select(
+              "id, conversation_id, initiated_by, call_type, status, started_at, ended_at, created_at",
+            )
+            .in("id", callIds)
+            .order("created_at", { ascending: false })
+            .limit(50)
+        : Promise.resolve({ data: [], error: null }),
+      callIds.length
+        ? supabase
+            .from("call_participants")
+            .select("call_id, user_id, joined_at, left_at")
+            .in("call_id", callIds)
+        : Promise.resolve({ data: [], error: null }),
+      supabase
+        .from("conversation_members")
+        .select("conversation_id")
+        .eq("user_id", user.id),
+    ]);
+
+  const { data: callRows, error: callsError } = callResult;
 
   if (callsError) {
     console.error("Call history query failed:", callsError);
   }
 
-  const { data: allParticipants, error: participantsError } = callIds.length
-    ? await supabase
-        .from("call_participants")
-        .select("call_id, user_id, joined_at, left_at")
-        .in("call_id", callIds)
-    : { data: [], error: null };
+  const { data: allParticipants, error: participantsError } = participantsResult;
 
   if (participantsError) {
     console.error("Call participants query failed:", participantsError);
@@ -82,12 +87,35 @@ export default async function CallsPage() {
     ),
   ];
 
-  const { data: callProfiles, error: callProfilesError } = otherUserIds.length
-    ? await supabase
-        .from("profiles")
-        .select("id, username, display_name")
-        .in("id", otherUserIds)
-    : { data: [], error: null };
+  const { data: myMemberships, error: membershipsError } = membershipsResult;
+
+  if (membershipsError) {
+    console.error("Call contacts membership query failed:", membershipsError);
+  }
+
+  const conversationIds = [
+    ...new Set(
+      (myMemberships ?? []).map((membership) => membership.conversation_id),
+    ),
+  ];
+
+  const [callProfilesResult, directConversationsResult] = await Promise.all([
+    otherUserIds.length
+      ? supabase
+          .from("profiles")
+          .select("id, username, display_name")
+          .in("id", otherUserIds)
+      : Promise.resolve({ data: [], error: null }),
+    conversationIds.length
+      ? supabase
+          .from("conversations")
+          .select("id")
+          .in("id", conversationIds)
+          .eq("type", "direct")
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  const { data: callProfiles, error: callProfilesError } = callProfilesResult;
 
   if (callProfilesError) {
     console.error("Call profile query failed:", callProfilesError);
@@ -126,29 +154,8 @@ export default async function CallsPage() {
     };
   });
 
-  const { data: myMemberships, error: membershipsError } = await supabase
-    .from("conversation_members")
-    .select("conversation_id")
-    .eq("user_id", user.id);
-
-  if (membershipsError) {
-    console.error("Call contacts membership query failed:", membershipsError);
-  }
-
-  const conversationIds = [
-    ...new Set(
-      (myMemberships ?? []).map((membership) => membership.conversation_id),
-    ),
-  ];
-
   const { data: directConversations, error: conversationsError } =
-    conversationIds.length
-      ? await supabase
-          .from("conversations")
-          .select("id")
-          .in("id", conversationIds)
-          .eq("type", "direct")
-      : { data: [], error: null };
+    directConversationsResult;
 
   if (conversationsError) {
     console.error("Direct conversations query failed:", conversationsError);

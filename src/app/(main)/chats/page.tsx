@@ -7,18 +7,13 @@
 
 import { AlertCircle } from "lucide-react";
 
-import { createClient } from "@/lib/supabase/server";
-import { createSignedStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
+import { getAuthContext } from "@/lib/supabase/auth";
+import { createSignedStorageUrls, STORAGE_BUCKETS } from "@/lib/storage";
 
 import Chats, { type ChatListItem } from "@/components/chats";
 
 export default async function ChatsPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const { supabase, user, error: authError } = await getAuthContext();
 
   if (authError || !user) {
     return (
@@ -41,16 +36,13 @@ export default async function ChatsPage() {
     );
   }
 
-  // 2. LOAD ACTIVE CONVERSATION MEMBERSHIPS
+  // 2. LOAD CHAT SUMMARIES AND ACTIVE CONVERSATION MEMBERSHIPS
 
-  const { data: memberships, error: membershipError } = await supabase
-    .from("conversation_members")
-    .select("conversation_id, last_read_at, pinned_at, archived_at")
-    .eq("user_id", user.id)
-    .is("archived_at", null);
+  const { data: memberships, error: summaryError } = await supabase
+    .rpc("get_chat_list_summaries");
 
-  if (membershipError) {
-    console.error("Chats membership query failed:", membershipError);
+  if (summaryError) {
+    console.error("Chats summary query failed:", summaryError);
 
     return (
       <div className="mx-auto flex min-h-[420px] w-full max-w-5xl items-center justify-center px-5 py-12">
@@ -83,10 +75,9 @@ export default async function ChatsPage() {
     (membership) => membership.conversation_id,
   );
 
-  // 3. LOAD CONVERSATIONS AND MEMBERS
+  // 3. LOAD CONVERSATIONS AND MEMBERS IN PARALLEL
 
-  const [conversationsResult, membersResult, messagesResult] =
-    await Promise.all([
+  const [conversationsResult, membersResult] = await Promise.all([
       supabase
         .from("conversations")
         .select("id, type, title, avatar_path, last_message_at, created_at")
@@ -96,26 +87,15 @@ export default async function ChatsPage() {
         .from("conversation_members")
         .select("conversation_id, user_id, role")
         .in("conversation_id", conversationIds),
-
-      supabase
-        .from("messages")
-        .select(
-          "id, conversation_id, sender_id, body, message_type, created_at, deleted_at",
-        )
-        .in("conversation_id", conversationIds)
-        .order("created_at", { ascending: false })
-        .limit(1000),
     ]);
 
   if (
     conversationsResult.error ||
-    membersResult.error ||
-    messagesResult.error
+    membersResult.error
   ) {
     console.error("Chats data query failed:", {
       conversations: conversationsResult.error,
       members: membersResult.error,
-      messages: messagesResult.error,
     });
 
     return (
@@ -140,7 +120,6 @@ export default async function ChatsPage() {
 
   const conversations = conversationsResult.data ?? [];
   const conversationMembers = membersResult.data ?? [];
-  const messages = messagesResult.data ?? [];
 
   // 4. FIND OTHER PARTICIPANTS
 
@@ -167,24 +146,7 @@ export default async function ChatsPage() {
     (profiles ?? []).map((profile) => [profile.id, profile]),
   );
 
-  // 5. GENERATE PRIVATE AVATAR URLS
-
-  async function getAvatarUrl(path: string | null): Promise<string | null> {
-    if (!path) return null;
-
-    try {
-      const result = await createSignedStorageUrl(
-        supabase,
-        STORAGE_BUCKETS.avatars,
-        path,
-        3600,
-      );
-
-      return result.signedUrl;
-    } catch {
-      return null;
-    }
-  }
+  // 5. GENERATE PRIVATE AVATAR URLS IN ONE STORAGE REQUEST
 
   const avatarPaths = [
     ...(profiles ?? []).map((profile) => profile.avatar_path),
@@ -195,56 +157,28 @@ export default async function ChatsPage() {
     ...new Set(avatarPaths.filter((path): path is string => Boolean(path))),
   ];
 
-  const avatarEntries = await Promise.all(
-    uniqueAvatarPaths.map(
-      async (path) => [path, await getAvatarUrl(path)] as const,
-    ),
-  );
+  let avatarUrlMap = new Map<string, string>();
 
-  const avatarUrlMap = new Map(avatarEntries);
-
-  // 6. FIND THE LATEST MESSAGE PER CONVERSATION
-
-  const latestMessageMap = new Map<string, (typeof messages)[number]>();
-
-  for (const message of messages) {
-    if (!latestMessageMap.has(message.conversation_id)) {
-      latestMessageMap.set(message.conversation_id, message);
+  if (uniqueAvatarPaths.length > 0) {
+    try {
+      const avatarFiles = await createSignedStorageUrls(
+        supabase,
+        STORAGE_BUCKETS.avatars,
+        uniqueAvatarPaths,
+        3600,
+      );
+      avatarUrlMap = new Map(
+        avatarFiles.map((file) => [file.path, file.signedUrl]),
+      );
+    } catch (error) {
+      console.error("Chat avatar URLs could not be created:", error);
     }
   }
 
-  // 7. CALCULATE UNREAD COUNTS
+  // 6. INDEX THE DATABASE-CALCULATED CHAT SUMMARIES
 
-  const unreadEntries = await Promise.all(
-    memberships.map(async (membership) => {
-      let query = supabase
-        .from("messages")
-        .select("id", {
-          count: "exact",
-          head: true,
-        })
-        .eq("conversation_id", membership.conversation_id)
-        .neq("sender_id", user.id)
-        .is("deleted_at", null);
-
-      if (membership.last_read_at) {
-        query = query.gt("created_at", membership.last_read_at);
-      }
-
-      const { count, error } = await query;
-
-      if (error) {
-        console.error("Unread count query failed:", error);
-      }
-
-      return [membership.conversation_id, count ?? 0] as const;
-    }),
-  );
-
-  const unreadCountMap = new Map(unreadEntries);
-
-  const membershipMap = new Map(
-    memberships.map((membership) => [membership.conversation_id, membership]),
+  const summaryMap = new Map(
+    memberships.map((summary) => [summary.conversation_id, summary]),
   );
 
   // 8. PREPARE CHAT LIST DATA
@@ -262,8 +196,17 @@ export default async function ChatsPage() {
         Boolean(profile),
       );
 
-    const latestMessage = latestMessageMap.get(conversation.id);
-    const membership = membershipMap.get(conversation.id);
+    const summary = summaryMap.get(conversation.id);
+    const latestMessage = summary?.latest_message_id
+      ? {
+          id: summary.latest_message_id,
+          sender_id: summary.latest_sender_id ?? "",
+          body: summary.latest_body,
+          message_type: summary.latest_message_type ?? "text",
+          created_at: summary.latest_created_at ?? "",
+          deleted_at: summary.latest_deleted_at,
+        }
+      : null;
 
     const directProfile =
       conversation.type === "direct" ? otherProfiles[0] : null;
@@ -326,8 +269,8 @@ export default async function ChatsPage() {
       avatarUrl: avatarPath ? (avatarUrlMap.get(avatarPath) ?? null) : null,
       lastMessage,
       lastMessageAt: latestMessage?.created_at ?? conversation.last_message_at,
-      unreadCount: unreadCountMap.get(conversation.id) ?? 0,
-      pinned: Boolean(membership?.pinned_at),
+      unreadCount: Number(summary?.unread_count ?? 0),
+      pinned: Boolean(summary?.pinned_at),
       memberCount: members.length,
     };
   });

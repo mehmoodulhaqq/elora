@@ -5,7 +5,6 @@
    File #46
    ========================================== */
 
-import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 
@@ -380,8 +379,6 @@ export async function sendFriendRequestAction(
       }
     }
 
-    revalidatePath("/profile");
-
     return {
       success: true,
     };
@@ -466,8 +463,6 @@ export async function respondToFriendRequestAction(
         error: "The friend request could not be updated.",
       };
     }
-
-    revalidatePath("/profile");
 
     return {
       success: true,
@@ -635,8 +630,6 @@ export async function createDirectConversationAction(
       };
     }
 
-    revalidatePath("/chats");
-
     return {
       success: true,
       data: {
@@ -792,9 +785,6 @@ export async function createGroupConversationAction(
         error: "The selected members could not be added to the group.",
       };
     }
-
-    revalidatePath("/chats");
-    revalidatePath("/profile");
 
     return {
       success: true,
