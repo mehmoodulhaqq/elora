@@ -28,7 +28,7 @@ export default async function ChatsPage() {
           </h1>
 
           <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
-            We couldn't verify your account. Please sign in again to view your
+            We couldn&apos;t verify your account. Please sign in again to view your
             conversations.
           </p>
         </div>
@@ -76,90 +76,88 @@ export default async function ChatsPage() {
 
   const conversationIds = memberships.map((membership) => membership.conversation_id);
 
-  // Load each chat's latest message with a one-row query, and load unread rows
-  // through bounded OR batches instead of scanning a global message window or
-  // issuing a separate unread request for every chat.
-  const latestMessageResults = await Promise.all(
-    conversationIds.map(async (conversationId) => ({
-      conversationId,
-      result: await supabase
-        .from("messages")
-        .select("id, conversation_id, sender_id, body, message_type, created_at, deleted_at")
-        .eq("conversation_id", conversationId)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    })),
-  );
+  type MessagePreview = {
+    id: string;
+    conversation_id: string;
+    sender_id: string;
+    body: string | null;
+    message_type: ChatListItem["type"] | "text" | "image" | "video" | "audio" | "file" | "system";
+    created_at: string;
+    deleted_at: string | null;
+  };
 
+  const latestMessageMap = new Map<string, MessagePreview | null>();
   const unreadCounts = new Map<string, number>();
-  const unreadMemberships = memberships.filter((membership) =>
-    conversationIds.includes(membership.conversation_id),
-  );
-  const unreadBatches = Array.from(
-    { length: Math.ceil(unreadMemberships.length / 40) },
-    (_, index) => unreadMemberships.slice(index * 40, (index + 1) * 40),
-  );
-  const unreadResults = await Promise.all(
-    unreadBatches.map(async (batch) => {
-      const filters = batch.map((membership) => {
-        const clauses = [
-          `conversation_id.eq.${membership.conversation_id}`,
-          `sender_id.neq.${user.id}`,
-          "deleted_at.is.null",
-        ];
-        if (membership.last_read_at) {
-          clauses.push(`created_at.gt.${membership.last_read_at}`);
-        }
-        return `and(${clauses.join(",")})`;
-      });
+  const { data: summaries, error: summaryError } = await supabase.rpc("get_chat_list_summaries");
 
-      const rows: { conversation_id: string }[] = [];
-      let offset = 0;
-      while (true) {
-        const { data, error } = await supabase
+  if (!summaryError && summaries) {
+    for (const summary of summaries) {
+      latestMessageMap.set(summary.conversation_id, summary.latest_message_id ? {
+        id: summary.latest_message_id,
+        conversation_id: summary.conversation_id,
+        sender_id: summary.latest_sender_id ?? "",
+        body: summary.latest_body,
+        message_type: summary.latest_message_type ?? "text",
+        created_at: summary.latest_created_at ?? "",
+        deleted_at: summary.latest_deleted_at,
+      } : null);
+      unreadCounts.set(summary.conversation_id, Number(summary.unread_count) || 0);
+    }
+  } else {
+    // The summary function is supplied by the optional performance migration.
+    // Keep the list usable against databases that have only the base schema.
+    const batches = Array.from(
+      { length: Math.ceil(memberships.length / 40) },
+      (_, index) => memberships.slice(index * 40, (index + 1) * 40),
+    );
+    const [latestMessageResults, unreadResults] = await Promise.all([
+      Promise.all(conversationIds.map(async (conversationId) => ({
+        conversationId,
+        result: await supabase
           .from("messages")
-          .select("conversation_id")
-          .or(filters.join(","))
-          .order("conversation_id")
-          .range(offset, offset + 999);
-        if (error) return { rows, error };
-        rows.push(...(data ?? []));
-        if (!data || data.length < 1000) break;
-        offset += data.length;
-      }
-      return { rows, error: null };
-    }),
-  );
+          .select("id, conversation_id, sender_id, body, message_type, created_at, deleted_at")
+          .eq("conversation_id", conversationId)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      }))),
+      Promise.all(batches.map(async (batch) => {
+        const filters = batch.map((membership) => {
+          const clauses = [
+            `conversation_id.eq.${membership.conversation_id}`,
+            `sender_id.neq.${user.id}`,
+            "deleted_at.is.null",
+          ];
+          if (membership.last_read_at) clauses.push(`created_at.gt.${membership.last_read_at}`);
+          return `and(${clauses.join(",")})`;
+        });
+        const rows: { conversation_id: string }[] = [];
+        let offset = 0;
+        while (true) {
+          const { data, error } = await supabase
+            .from("messages")
+            .select("conversation_id")
+            .or(filters.join(","))
+            .order("conversation_id")
+            .range(offset, offset + 999);
+          if (error) return { rows, error };
+          rows.push(...(data ?? []));
+          if (!data || data.length < 1000) break;
+          offset += data.length;
+        }
+        return { rows, error: null };
+      })),
+    ]);
 
-  for (const { rows } of unreadResults) {
-    for (const row of rows) {
-      unreadCounts.set(row.conversation_id, (unreadCounts.get(row.conversation_id) ?? 0) + 1);
+    for (const { conversationId, result } of latestMessageResults) {
+      if (!result.error) latestMessageMap.set(conversationId, result.data);
+    }
+    for (const { rows, error } of unreadResults) {
+      if (error) continue;
+      for (const row of rows) unreadCounts.set(row.conversation_id, (unreadCounts.get(row.conversation_id) ?? 0) + 1);
     }
   }
-
-  const messageQueryError = latestMessageResults.find(({ result }) => result.error)?.result.error;
-  const unreadQueryError = unreadResults.find(({ error }) => error)?.error;
-  if (messageQueryError || unreadQueryError) {
-    console.error("Chats message summary query failed:", messageQueryError ?? unreadQueryError);
-    return (
-      <div className="mx-auto flex min-h-[420px] w-full max-w-5xl items-center justify-center px-5 py-12">
-        <div className="app-surface w-full max-w-md rounded-[26px] p-7 text-center shadow-sm sm:p-9">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
-            <AlertCircle size={24} strokeWidth={1.8} />
-          </div>
-          <h1 className="mt-5 text-lg font-semibold tracking-tight">Unable to load your chats</h1>
-          <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
-            Something went wrong while retrieving your conversations. Please refresh the page and try again.
-          </p>
-        </div>
-      </div>
-    );
-  }
-  const latestMessageMap = new Map(
-    latestMessageResults.map(({ conversationId, result }) => [conversationId, result.data]),
-  );
 
   // 3. LOAD CONVERSATIONS AND MEMBERS IN PARALLEL
 
@@ -167,7 +165,8 @@ export default async function ChatsPage() {
       supabase
         .from("conversations")
         .select("id, type, title, avatar_path, last_message_at, created_at")
-        .in("id", conversationIds),
+        .in("id", conversationIds)
+        .neq("type", "ai"),
 
       supabase
         .from("conversation_members")
@@ -288,16 +287,18 @@ export default async function ChatsPage() {
     const directProfile =
       conversation.type === "direct" ? otherProfiles[0] : null;
 
-    const displayName =
-      conversation.type === "group"
+    const displayName = conversation.type === "ai"
+      ? (conversation.title ?? "Elora AI")
+      : conversation.type === "group"
         ? (conversation.title ?? "Group conversation")
         : directProfile?.display_name ||
           (directProfile?.username
             ? `@${directProfile.username}`
             : "Unknown user");
 
-    const avatarPath =
-      conversation.type === "group"
+    const avatarPath = conversation.type === "ai"
+      ? null
+      : conversation.type === "group"
         ? conversation.avatar_path
         : (directProfile?.avatar_path ?? null);
 

@@ -36,7 +36,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export interface ChatListItem {
   id: string;
-  type: "direct" | "group";
+  type: "direct" | "group" | "ai";
   title: string;
   username: string | null;
   avatarUrl: string | null;
@@ -187,7 +187,7 @@ function ChatRow({ conversation }: { conversation: ChatListItem }) {
 
   return (
     <Link
-      href={`/chats/${conversation.id}`}
+      href={conversation.type === "ai" ? `/chats/ai?conversationId=${conversation.id}` : `/chats/${conversation.id}`}
       aria-label={`Open conversation with ${conversation.title}`}
       className="group relative flex min-w-0 items-center gap-3.5 rounded-2xl px-3 py-3.5 transition-all duration-200 hover:bg-primary/[0.045] focus-visible:bg-primary/[0.06] sm:gap-4 sm:px-4"
     >

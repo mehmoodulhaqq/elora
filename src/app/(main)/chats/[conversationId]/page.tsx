@@ -198,6 +198,7 @@ export default async function ConversationPage({
       </header>
 
       <Messaging
+        key={conversationId}
         conversationId={conversationId}
         currentUserId={user.id}
         conversationType={conversation.type}

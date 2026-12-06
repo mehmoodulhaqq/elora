@@ -297,6 +297,7 @@ export function ConfirmDialog({
 interface NotificationCenterProps {
   open: boolean;
   notifications: readonly AppNotification[];
+  unreadCount?: number;
   loading?: boolean;
   onClose: () => void;
   onNotificationOpen: (notification: AppNotification) => void;
@@ -374,6 +375,7 @@ function NotificationCard({
 export function NotificationCenter({
   open,
   notifications,
+  unreadCount: unreadCountProp,
   loading = false,
   onClose,
   onNotificationOpen,
@@ -383,7 +385,7 @@ export function NotificationCenter({
   const titleId = useId();
   const panelRef = useRef<HTMLElement>(null);
 
-  const unreadCount = notifications.filter(
+  const unreadCount = unreadCountProp ?? notifications.filter(
     (notification) => !notification.readAt,
   ).length;
 

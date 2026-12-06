@@ -98,7 +98,7 @@ export default function WelcomePage() {
             <div className="flex justify-end">
               <div className="max-w-[82%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-primary-foreground">
                 <p className="text-sm">
-                  Pretty good! It's even better now.
+                  Pretty good! It&apos;s even better now.
                 </p>
                 <div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-75">
                   10:43 AM
@@ -112,7 +112,7 @@ export default function WelcomePage() {
                 A
               </div>
               <div className="rounded-2xl rounded-bl-md bg-secondary px-4 py-3">
-                <p className="text-sm">That's what I like to hear ✨</p>
+                <p className="text-sm">That&apos;s what I like to hear ✨</p>
                 <p className="mt-1 text-[10px] text-muted-foreground">
                   10:44 AM
                 </p>

@@ -250,7 +250,7 @@ function VerifyContent() {
 
         <div className="text-center">
           <p className="text-sm text-muted-foreground">
-            Didn't receive the code?
+            Didn&apos;t receive the code?
           </p>
           {email ? (
             <button

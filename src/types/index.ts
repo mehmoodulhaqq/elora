@@ -32,7 +32,7 @@ type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
 // 3. SHARED ENUMS / UNIONS
 // ==========================================
 
-export type ConversationType = "direct" | "group";
+export type ConversationType = "direct" | "group" | "ai";
 
 export type ConversationRole = "owner" | "admin" | "member";
 
@@ -122,6 +122,7 @@ export type Conversation = {
   avatar_path: string | null;
   created_by: string;
   last_message_at: string | null;
+  ai_active: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -156,6 +157,7 @@ export type Message = {
   conversation_id: string;
   sender_id: string;
   body: string | null;
+  request_id: string | null;
   message_type: MessageType;
   reply_to_message_id: string | null;
   forwarded_from_message_id: string | null;
@@ -164,6 +166,7 @@ export type Message = {
   created_at: string;
   updated_at: string;
 };
+
 
 export type MessageAttachment = {
   id: string;

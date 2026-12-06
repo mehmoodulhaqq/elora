@@ -5,7 +5,7 @@
    File #18 — Rose Editorial redesign
    ========================================== */
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -22,7 +22,11 @@ import type { LucideIcon } from "lucide-react";
 import {
   NotificationCenter,
   type AppNotification,
+  type NotificationCategory,
 } from "@/components/notifications-dialogs";
+import { createClient } from "@/lib/supabase/client";
+import { subscribeToUserNotifications } from "@/lib/supabase/realtime";
+import type { AppNotificationRecord } from "@/types";
 
 interface NavigationItem {
   label: string;
@@ -60,11 +64,43 @@ const NAVIGATION_ITEMS: readonly NavigationItem[] = [
 
 interface AppShellProps {
   children: ReactNode;
-  notifications?: readonly AppNotification[];
-  notificationsLoading?: boolean;
-  onNotificationOpen?: (notification: AppNotification) => void;
-  onNotificationRead?: (notificationId: string) => void;
-  onMarkAllNotificationsRead?: () => void;
+  userId: string;
+}
+
+function mapNotification(record: AppNotificationRecord): AppNotification {
+  const category: NotificationCategory = record.notification_type;
+  let href: string | undefined;
+
+  if (record.entity_id) {
+    const entityId = encodeURIComponent(record.entity_id);
+    switch (record.entity_type) {
+      case "conversation":
+        href = `/chats/${entityId}`;
+        break;
+      case "call":
+        href = `/calls/${entityId}`;
+        break;
+      case "story":
+        href = `/updates/${entityId}`;
+        break;
+    }
+  }
+
+  if (!href && (category === "friend_request" || category === "group_invite")) {
+    href = category === "group_invite" && record.entity_id
+      ? `/chats/${encodeURIComponent(record.entity_id)}`
+      : "/profile";
+  }
+
+  return {
+    id: record.id,
+    category,
+    title: record.title,
+    description: record.description ?? "",
+    createdAt: record.created_at,
+    readAt: record.read_at,
+    href,
+  };
 }
 
 interface NavigationLinkProps {
@@ -153,27 +189,109 @@ function getCurrentPage(pathname: string): NavigationItem {
 
 export default function AppShell({
   children,
-  notifications = [],
-  notificationsLoading = false,
-  onNotificationOpen,
-  onNotificationRead,
-  onMarkAllNotificationsRead,
+  userId,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+
+    async function loadNotifications() {
+      try {
+        const [listResult, unreadResult] = await Promise.all([
+          supabase
+            .from("notifications")
+            .select("*")
+            .eq("user_id", userId)
+            .order("created_at", { ascending: false })
+            .limit(30),
+          supabase
+            .from("notifications")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userId)
+            .is("read_at", null),
+        ]);
+
+        if (!active) return;
+        if (listResult.error || unreadResult.error) {
+          console.error("Notification list could not be refreshed:", listResult.error ?? unreadResult.error);
+        } else {
+          setNotifications((listResult.data ?? []).map(mapNotification));
+          setUnreadCount(unreadResult.count ?? 0);
+        }
+      } catch (error) {
+        if (!active) return;
+        console.error("Notification list could not be refreshed:", error);
+      } finally {
+        if (active) setNotificationsLoading(false);
+      }
+    }
+
+    const channel = subscribeToUserNotifications(
+      supabase,
+      userId,
+      () => void loadNotifications(),
+    );
+    void loadNotifications();
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [userId]);
 
   const currentPage = getCurrentPage(pathname);
 
-  const unreadCount = notifications.filter(
-    (notification) => !notification.readAt,
-  ).length;
-
   function handleNotificationOpen(notification: AppNotification) {
-    onNotificationOpen?.(notification);
-
     if (notification.href) {
       router.push(notification.href);
+    }
+  }
+
+  async function markNotificationRead(notificationId: string) {
+    const notification = notifications.find((item) => item.id === notificationId);
+    if (!notification || notification.readAt) return;
+    const readAt = new Date().toISOString();
+    setNotifications((current) => current.map((item) => item.id === notificationId ? { ...item, readAt } : item));
+    setUnreadCount((count) => Math.max(0, count - 1));
+
+    const { error } = await createClient()
+      .from("notifications")
+      .update({ read_at: readAt })
+      .eq("id", notificationId)
+      .eq("user_id", userId)
+      .is("read_at", null);
+
+    if (error) {
+      console.error("Notification could not be marked as read:", error);
+      setNotifications((current) => current.map((item) => item.id === notificationId ? { ...item, readAt: null } : item));
+      setUnreadCount((count) => count + 1);
+    }
+  }
+
+  async function markAllNotificationsRead() {
+    const readAt = new Date().toISOString();
+    const previousUnread = unreadCount;
+    const previousNotifications = notifications;
+    setNotifications((current) => current.map((item) => ({ ...item, readAt: item.readAt ?? readAt })));
+    setUnreadCount(0);
+
+    const { error } = await createClient()
+      .from("notifications")
+      .update({ read_at: readAt })
+      .eq("user_id", userId)
+      .is("read_at", null);
+
+    if (error) {
+      console.error("Notifications could not be marked as read:", error);
+      setNotifications(previousNotifications);
+      setUnreadCount(previousUnread);
     }
   }
 
@@ -317,13 +435,12 @@ export default function AppShell({
       <NotificationCenter
         open={notificationsOpen}
         notifications={notifications}
+        unreadCount={unreadCount}
         loading={notificationsLoading}
         onClose={() => setNotificationsOpen(false)}
         onNotificationOpen={handleNotificationOpen}
-        onMarkRead={(notificationId) =>
-          onNotificationRead?.(notificationId)
-        }
-        onMarkAllRead={() => onMarkAllNotificationsRead?.()}
+        onMarkRead={(notificationId) => void markNotificationRead(notificationId)}
+        onMarkAllRead={() => void markAllNotificationsRead()}
       />
     </div>
   );

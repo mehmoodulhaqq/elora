@@ -220,10 +220,11 @@ export default function Messaging({
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const mountedRef = useRef(true);
-  const hasConnectedOnceRef = useRef(false);
+  const messageLoadVersionRef = useRef(0);
   const shouldStickToBottomRef = useRef(true);
 
   const refreshMessages = useCallback(async () => {
+    const loadVersion = messageLoadVersionRef.current;
     const supabase = createClient();
     const { data, error: queryError } = await supabase
       .from("messages")
@@ -237,7 +238,10 @@ export default function Messaging({
     if (queryError) throw new Error(queryError.message);
 
     const ordered = [...(data ?? [])].reverse();
-    if (mountedRef.current) {
+    if (
+      mountedRef.current &&
+      loadVersion === messageLoadVersionRef.current
+    ) {
       setMessages(ordered);
       setError(null);
     }
@@ -254,8 +258,12 @@ export default function Messaging({
 
   useEffect(() => {
     mountedRef.current = true;
+    const loadVersion = ++messageLoadVersionRef.current;
     let active = true;
     const supabase = createClient();
+    setMessages([]);
+    setLoading(true);
+    setError(null);
 
     async function initialize() {
       try {
@@ -328,12 +336,9 @@ export default function Messaging({
         if (!active) return;
         if (status === "SUBSCRIBED") {
           setConnectionState("connected");
-          if (hasConnectedOnceRef.current) {
-            void refreshMessages().then(() => markAsRead()).catch((refreshError) => {
-              console.error("Messages could not be reconciled after reconnect:", refreshError);
-            });
-          }
-          hasConnectedOnceRef.current = true;
+          void refreshMessages().then(() => markAsRead()).catch((refreshError) => {
+            console.error("Messages could not be reconciled after reconnect:", refreshError);
+          });
         }
         else if (
           status === "CHANNEL_ERROR" ||
@@ -361,6 +366,9 @@ export default function Messaging({
     return () => {
       active = false;
       mountedRef.current = false;
+      if (messageLoadVersionRef.current === loadVersion) {
+        messageLoadVersionRef.current += 1;
+      }
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       void supabase.removeChannel(channel);
     };

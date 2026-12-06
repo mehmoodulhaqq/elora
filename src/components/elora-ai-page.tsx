@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -11,6 +11,8 @@ import {
   Plus,
   Send,
   Sparkles,
+  History,
+  X,
 } from "lucide-react";
 
 type MessageRole = "user" | "assistant";
@@ -24,16 +26,15 @@ interface ChatMessage {
 interface ApiResponse {
   success: boolean;
   data?: {
-    text: string;
-    model: string;
-    provider: string;
+    text?: string;
+    model?: string;
+    provider?: string;
+    conversationId?: string;
   };
   error?: string;
 }
 
-const MAX_MESSAGES = 30;
 const MAX_MESSAGE_LENGTH = 6000;
-const MAX_TOTAL_CHARACTERS = 24000;
 
 const INITIAL_MESSAGE: ChatMessage = {
   id: "elora-welcome",
@@ -41,6 +42,18 @@ const INITIAL_MESSAGE: ChatMessage = {
   content:
     "Hello! I'm Elora AI. I can help you write, think through ideas, understand things, and much more. What would you like to work on?",
 };
+
+interface AiHistoryItem {
+  id: string;
+  title: string | null;
+  updatedAt: string;
+}
+
+interface EloraAIPageProps {
+  initialConversationId: string;
+  initialMessages: ChatMessage[];
+  initialConversations: AiHistoryItem[];
+}
 
 function createMessage(
   role: MessageRole,
@@ -53,38 +66,36 @@ function createMessage(
   };
 }
 
-function prepareConversation(messages: readonly ChatMessage[]) {
-  const conversation = messages
-    .filter((message) => message.id !== INITIAL_MESSAGE.id)
-    .map(({ role, content }) => ({ role, content }))
-    .slice(-MAX_MESSAGES);
-
-  let totalCharacters = conversation.reduce(
-    (total, message) => total + message.content.length,
-    0,
-  );
-
-  while (
-    conversation.length > 1 &&
-    totalCharacters > MAX_TOTAL_CHARACTERS
-  ) {
-    const removed = conversation.shift();
-    totalCharacters -= removed?.content.length ?? 0;
-  }
-
-  return conversation;
-}
-
-export default function EloraAIPage() {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    INITIAL_MESSAGE,
-  ]);
+export default function EloraAIPage({ initialConversationId, initialMessages, initialConversations }: EloraAIPageProps) {
+  const [conversationId, setConversationId] = useState(initialConversationId);
+  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages.length ? initialMessages : [INITIAL_MESSAGE]);
+  const [history, setHistory] = useState(initialConversations);
+  const [showHistory, setShowHistory] = useState(false);
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const loadConversation = useCallback(async (id?: string) => {
+    const url = id ? `/api/ai?conversationId=${encodeURIComponent(id)}` : "/api/ai";
+    const response = await fetch(url, { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok || !result?.success) return;
+    setConversationId(result.data.conversationId ?? "");
+    setMessages(result.data.messages?.length ? result.data.messages : [INITIAL_MESSAGE]);
+    setHistory(result.data.conversations ?? []);
+  }, []);
+
+  useEffect(() => {
+    function syncConversation(event: Event) {
+      const id = (event as CustomEvent<string>).detail;
+      void loadConversation(id || undefined);
+    }
+    window.addEventListener("elora-ai-conversation-changed", syncConversation);
+    return () => window.removeEventListener("elora-ai-conversation-changed", syncConversation);
+  }, [loadConversation]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -124,7 +135,9 @@ export default function EloraAIPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          messages: prepareConversation(updatedMessages),
+          conversationId,
+          requestId: crypto.randomUUID(),
+          content,
         }),
         cache: "no-store",
       });
@@ -140,10 +153,12 @@ export default function EloraAIPage() {
         );
       }
 
+      if (result.data.conversationId) setConversationId(result.data.conversationId);
       setMessages((previous) => [
         ...previous,
         createMessage("assistant", result.data!.text),
       ]);
+      window.dispatchEvent(new CustomEvent("elora-ai-conversation-changed", { detail: result.data.conversationId ?? conversationId }));
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -156,13 +171,42 @@ export default function EloraAIPage() {
     }
   }
 
-  function handleNewConversation() {
+  async function handleNewConversation() {
     if (isSending) return;
+    setIsSending(true);
+    try {
+      const response = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "new" }), cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || !result?.success || !result.data?.conversationId) throw new Error(result?.error ?? "A new chat could not be started.");
+      setConversationId(result.data.conversationId);
+      setMessages([INITIAL_MESSAGE]);
+      setDraft("");
+      setError(null);
+      setHistory((items) => [{ id: result.data.conversationId, title: "Elora AI", updatedAt: new Date().toISOString() }, ...items]);
+      window.dispatchEvent(new CustomEvent("elora-ai-conversation-changed", { detail: result.data.conversationId }));
+      textareaRef.current?.focus();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "A new chat could not be started.");
+    } finally {
+      setIsSending(false);
+    }
+  }
 
-    setMessages([INITIAL_MESSAGE]);
-    setDraft("");
-    setError(null);
-    textareaRef.current?.focus();
+  async function handleSelectConversation(id: string) {
+    try {
+      const response = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "activate", conversationId: id }),
+        cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok || !result?.success) throw new Error(result?.error ?? "That chat could not be opened.");
+      setShowHistory(false);
+      window.dispatchEvent(new CustomEvent("elora-ai-conversation-changed", { detail: id }));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "That chat could not be opened.");
+    }
   }
 
   function handleDraftChange(value: string) {
@@ -224,6 +268,16 @@ export default function EloraAIPage() {
 
           <button
             type="button"
+            onClick={() => setShowHistory((visible) => !visible)}
+            aria-expanded={showHistory}
+            aria-label="Show AI chat history"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/80 text-muted-foreground transition hover:bg-primary/[0.05] hover:text-primary"
+          >
+            {showHistory ? <X size={17} /> : <History size={17} />}
+          </button>
+
+          <button
+            type="button"
             onClick={handleNewConversation}
             disabled={isSending}
             className="flex shrink-0 items-center gap-2 rounded-xl border border-border/80 bg-surface px-3 py-2.5 text-xs font-semibold text-muted-foreground transition hover:border-primary/25 hover:bg-primary/[0.05] hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -232,6 +286,16 @@ export default function EloraAIPage() {
             <span className="hidden sm:inline">New chat</span>
           </button>
         </header>
+
+        {showHistory && (
+          <aside className="max-h-52 shrink-0 overflow-y-auto border-b border-border/70 bg-surface-muted/40 p-2" aria-label="AI chat history">
+            {history.length ? history.map((item) => (
+              <button key={item.id} type="button" onClick={() => { void handleSelectConversation(item.id); }} className={`block w-full truncate rounded-lg px-3 py-2 text-left text-xs transition hover:bg-primary/10 ${item.id === conversationId ? "font-semibold text-primary" : "text-muted-foreground"}`}>
+                {item.title || "Elora AI chat"}
+              </button>
+            )) : <p className="px-3 py-3 text-xs text-muted-foreground">Your previous chats will appear here.</p>}
+          </aside>
+        )}
 
         <div
           className="app-scrollbar min-h-[360px] flex-1 space-y-5 overflow-y-auto bg-surface px-3 py-6 sm:px-7 sm:py-8"

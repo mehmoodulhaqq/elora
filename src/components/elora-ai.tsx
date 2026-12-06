@@ -6,7 +6,7 @@
    File #58
    ========================================== */
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import {
   Bot,
@@ -31,13 +31,12 @@ interface ApiResponse {
     text: string;
     model: string;
     provider: string;
+    conversationId?: string;
   };
   error?: string;
 }
 
-const MAX_MESSAGES = 30;
 const MAX_MESSAGE_LENGTH = 6000;
-const MAX_TOTAL_CHARACTERS = 24000;
 
 const INITIAL_MESSAGE: ChatMessage = {
   id: "elora-welcome",
@@ -53,36 +52,44 @@ function createMessage(role: MessageRole, content: string): ChatMessage {
   };
 }
 
-function prepareConversation(messages: readonly ChatMessage[]) {
-  const conversation = messages
-    .filter((message) => message.id !== INITIAL_MESSAGE.id)
-    .map(({ role, content }) => ({ role, content }))
-    .slice(-MAX_MESSAGES);
-
-  let totalCharacters = conversation.reduce(
-    (total, message) => total + message.content.length,
-    0,
-  );
-
-  while (conversation.length > 1 && totalCharacters > MAX_TOTAL_CHARACTERS) {
-    const removed = conversation.shift();
-    totalCharacters -= removed?.content.length ?? 0;
-  }
-
-  return conversation;
-}
-
 export default function EloraAI() {
   const dialogId = useId();
 
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
+  const [conversationId, setConversationId] = useState("");
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const loadConversation = useCallback(async (id?: string) => {
+    try {
+      const url = id ? `/api/ai?conversationId=${encodeURIComponent(id)}` : "/api/ai";
+      const response = await fetch(url, { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || !result?.success) return;
+      setConversationId(result.data.conversationId ?? "");
+      setMessages(result.data.messages?.length ? result.data.messages : [INITIAL_MESSAGE]);
+    } catch {
+      setError("Your Elora AI history could not be loaded.");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (open) void loadConversation();
+  }, [open, loadConversation]);
+
+  useEffect(() => {
+    function syncConversation(event: Event) {
+      const id = (event as CustomEvent<string>).detail;
+      void loadConversation(id || undefined);
+    }
+    window.addEventListener("elora-ai-conversation-changed", syncConversation);
+    return () => window.removeEventListener("elora-ai-conversation-changed", syncConversation);
+  }, [loadConversation]);
 
   useEffect(() => {
     if (!open) return;
@@ -146,7 +153,9 @@ export default function EloraAI() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          messages: prepareConversation(updatedMessages),
+          conversationId,
+          requestId: crypto.randomUUID(),
+          content,
         }),
         cache: "no-store",
       });
@@ -162,10 +171,12 @@ export default function EloraAI() {
         );
       }
 
+      if (result.data.conversationId) setConversationId(result.data.conversationId);
       setMessages((previous) => [
         ...previous,
         createMessage("assistant", result.data!.text),
       ]);
+      window.dispatchEvent(new CustomEvent("elora-ai-conversation-changed", { detail: result.data.conversationId ?? conversationId }));
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -177,13 +188,24 @@ export default function EloraAI() {
     }
   }
 
-  function handleNewConversation() {
+  async function handleNewConversation() {
     if (isSending) return;
-
-    setMessages([INITIAL_MESSAGE]);
-    setDraft("");
-    setError(null);
-    textareaRef.current?.focus();
+    setIsSending(true);
+    try {
+      const response = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "new" }), cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || !result?.success || !result.data?.conversationId) throw new Error(result?.error ?? "A new chat could not be started.");
+      setConversationId(result.data.conversationId);
+      setMessages([INITIAL_MESSAGE]);
+      setDraft("");
+      setError(null);
+      window.dispatchEvent(new CustomEvent("elora-ai-conversation-changed", { detail: result.data.conversationId }));
+      textareaRef.current?.focus();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "A new chat could not be started.");
+    } finally {
+      setIsSending(false);
+    }
   }
 
   return (

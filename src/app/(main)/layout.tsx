@@ -63,7 +63,7 @@ async function AuthenticatedLayout({
       data-reduced-motion={String(motionDisabled)}
       className="min-h-dvh bg-background text-foreground antialiased"
     >
-      <AppShell>{children}</AppShell>
+      <AppShell userId={user.id}>{children}</AppShell>
     </div>
   );
 }
