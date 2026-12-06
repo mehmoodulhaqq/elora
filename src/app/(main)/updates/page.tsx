@@ -97,8 +97,15 @@ export default async function UpdatesPage() {
 
   const authorIds = [...new Set(storyRows.map((story) => story.author_id))];
   const storyIds = storyRows.map((story) => story.id);
+  const storyMediaPaths = [
+    ...new Set(
+      storyRows
+        .map((story) => story.media_path)
+        .filter((path): path is string => Boolean(path)),
+    ),
+  ];
 
-  const [profilesResult, viewerRowsResult, ownStoryViewsResult] =
+  const [profilesResult, viewerRowsResult, ownStoryViewsResult, mediaFiles] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -115,6 +122,17 @@ export default async function UpdatesPage() {
         .from("story_views")
         .select("story_id")
         .in("story_id", storyIds),
+      storyMediaPaths.length > 0
+        ? createSignedStorageUrls(
+            supabase,
+            STORAGE_BUCKETS.storyMedia,
+            storyMediaPaths,
+            3600,
+          ).catch((error: unknown) => {
+            console.error("Story media URLs could not be created:", error);
+            return [];
+          })
+        : Promise.resolve([]),
     ]);
 
   const { data: profiles, error: profilesError } = profilesResult;
@@ -164,14 +182,7 @@ export default async function UpdatesPage() {
     ),
   ];
 
-  const storyMediaPaths = [
-    ...new Set(
-      storyRows
-        .map((story) => story.media_path)
-        .filter((path): path is string => Boolean(path)),
-    ),
-  ];
-  const [avatarFiles, mediaFiles] = await Promise.all([
+  const avatarFiles = await (
     authorAvatarPaths.length > 0
       ? createSignedStorageUrls(
           supabase,
@@ -183,18 +194,7 @@ export default async function UpdatesPage() {
           return [];
         })
       : Promise.resolve([]),
-    storyMediaPaths.length > 0
-      ? createSignedStorageUrls(
-          supabase,
-          STORAGE_BUCKETS.storyMedia,
-          storyMediaPaths,
-          3600,
-        ).catch((error: unknown) => {
-          console.error("Story media URLs could not be created:", error);
-          return [];
-        })
-      : Promise.resolve([]),
-  ]);
+  );
 
   const avatarUrlMap = new Map(
     avatarFiles.map((file) => [file.path, file.signedUrl]),

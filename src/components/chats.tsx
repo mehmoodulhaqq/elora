@@ -7,8 +7,9 @@
    Elora AI integration
    ========================================== */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import {
   MessageCircle,
@@ -21,7 +22,17 @@ import {
   Filter,
   Sparkles,
   ArrowUpRight,
+  UserRound,
+  UserPlus,
 } from "lucide-react";
+
+import {
+  createDirectConversationAction,
+  searchUsersAction,
+  sendFriendRequestAction,
+  type SocialProfile,
+} from "@/app/actions/social";
+import { createClient } from "@/lib/supabase/client";
 
 export interface ChatListItem {
   id: string;
@@ -37,6 +48,7 @@ export interface ChatListItem {
 }
 
 type ChatFilter = "all" | "unread" | "groups";
+type SearchTab = "chats" | "people";
 
 interface ChatsProps {
   currentUserId: string;
@@ -278,10 +290,93 @@ function EmptyState({
 // CHATS
 
 export default function Chats({ currentUserId, conversations }: ChatsProps) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
+  const [searchTab, setSearchTab] = useState<SearchTab>("chats");
+  const [people, setPeople] = useState<SocialProfile[]>([]);
+  const [peopleLoading, setPeopleLoading] = useState(false);
+  const [messageResults, setMessageResults] = useState<{ id: string; conversation_id: string; body: string | null }[]>([]);
+  const [messageLoading, setMessageLoading] = useState(false);
+  const [selectedPerson, setSelectedPerson] = useState<SocialProfile | null>(null);
+  const [personNotice, setPersonNotice] = useState<string | null>(null);
+  const [personError, setPersonError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
   const [filter, setFilter] = useState<ChatFilter>("all");
 
   const normalizedSearch = search.trim().toLowerCase();
+
+  useEffect(() => {
+    let cancelled = false;
+    if (searchTab !== "people" || normalizedSearch.length < 2) return;
+    const timeout = setTimeout(async () => {
+      setPeopleLoading(true);
+      try {
+        const result = await searchUsersAction(search.trim());
+        if (!cancelled) setPeople(result.success ? (result.data ?? []) : []);
+      } catch {
+        if (!cancelled) setPeople([]);
+      } finally {
+        if (!cancelled) setPeopleLoading(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [normalizedSearch, search, searchTab]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (searchTab !== "chats" || normalizedSearch.length < 2 || conversations.length === 0) return;
+    const timeout = setTimeout(async () => {
+      setMessageLoading(true);
+      const supabase = createClient();
+      const safeQuery = search.trim().replace(/[,%()]/g, " ");
+      try {
+        const { data } = await supabase
+          .from("messages")
+          .select("id, conversation_id, body")
+          .in("conversation_id", conversations.map((conversation) => conversation.id))
+          .is("deleted_at", null)
+          .ilike("body", `%${safeQuery}%`)
+          .order("created_at", { ascending: false })
+          .limit(20);
+        if (!cancelled) setMessageResults(data ?? []);
+      } catch {
+        if (!cancelled) setMessageResults([]);
+      } finally {
+        if (!cancelled) setMessageLoading(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [conversations, normalizedSearch, search, searchTab]);
+
+  function openPerson(person: SocialProfile) {
+    setSelectedPerson(person);
+    setPersonNotice(null);
+    setPersonError(null);
+  }
+
+  function sendPersonRequest() {
+    if (!selectedPerson) return;
+    startTransition(async () => {
+      const result = await sendFriendRequestAction(selectedPerson.id);
+      if (result.success) setPersonNotice("Friend request sent.");
+      else setPersonError(result.error ?? "The friend request could not be sent.");
+    });
+  }
+
+  function messagePerson() {
+    if (!selectedPerson) return;
+    startTransition(async () => {
+      const result = await createDirectConversationAction(selectedPerson.id);
+      if (result.success && result.data) router.push(`/chats/${result.data.conversationId}`);
+      else setPersonError(result.error ?? "The conversation could not be opened.");
+    });
+  }
 
   const filteredConversations = useMemo(() => {
     return conversations.filter((conversation) => {
@@ -329,8 +424,12 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
     (conversation) => conversation.pinned,
   ).length;
 
-  const visibleCount =
-    filteredConversations.length + (showEloraAI ? 1 : 0);
+  const matchingMessageResults = messageResults.filter((message) =>
+    conversations.some((conversation) => conversation.id === message.conversation_id),
+  );
+  const visibleCount = searchTab === "people"
+    ? people.length
+    : filteredConversations.length + (showEloraAI ? 1 : 0) + matchingMessageResults.length;
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-8 lg:px-8">
@@ -370,9 +469,15 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
           <input
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search your conversations"
-            aria-label="Search conversations"
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPeople([]);
+              setMessageResults([]);
+              setPeopleLoading(false);
+              setMessageLoading(false);
+            }}
+            placeholder={searchTab === "chats" ? "Search chats and messages" : "Search people by name or username"}
+            aria-label={searchTab === "chats" ? "Search chats and messages" : "Search people"}
             className="h-[50px] w-full rounded-[15px] border border-input/80 bg-background/80 pl-11 pr-11 text-[13px] text-foreground outline-none transition placeholder:text-muted-foreground/75 hover:border-primary/35 focus:border-primary focus:ring-4 focus:ring-primary/10 sm:h-[54px] sm:text-sm"
           />
 
@@ -389,6 +494,28 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-1 rounded-full bg-surface-muted/75 p-1" role="tablist" aria-label="Search category">
+            {(["chats", "people"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={searchTab === tab}
+                onClick={() => {
+                  setSearchTab(tab);
+                  setPeople([]);
+                  setMessageResults([]);
+                  setPeopleLoading(false);
+                  setMessageLoading(false);
+                }}
+                className={`min-h-9 rounded-full px-4 text-xs font-semibold capitalize transition ${searchTab === tab ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                {tab === "chats" ? "Chats" : "People"}
+              </button>
+            ))}
+          </div>
+
+          {searchTab === "chats" && <>
           <div
             className="flex flex-wrap items-center gap-1.5"
             role="group"
@@ -438,6 +565,7 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
               {visibleCount === 1 ? "conversation" : "conversations"}
             </span>
           </div>
+          </>}
         </div>
       </section>
 
@@ -447,15 +575,15 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
         <div className="mb-3 flex items-center justify-between gap-3 px-1">
           <div>
             <h2 className="text-[13px] font-semibold tracking-tight text-foreground sm:text-sm">
-              Recent conversations
+              {searchTab === "chats" ? "Recent conversations" : "People"}
             </h2>
 
             <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Your latest messages, all in one place
+              {searchTab === "chats" ? "Your latest messages, all in one place" : "Find people on Elora"}
             </p>
           </div>
 
-          {pinnedCount > 0 && (
+          {searchTab === "chats" && pinnedCount > 0 && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-surface/70 px-2.5 py-1.5 text-[10px] font-medium text-muted-foreground">
               <Pin size={11} strokeWidth={1.8} aria-hidden="true" />
               {pinnedCount} pinned
@@ -463,7 +591,30 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
           )}
         </div>
 
-        {visibleCount > 0 ? (
+        {searchTab === "people" ? (
+          <div className="app-surface overflow-hidden rounded-[24px] p-2 shadow-sm shadow-foreground/[0.025] sm:rounded-[26px] sm:p-3">
+            {normalizedSearch.length < 2 ? (
+              <EmptyState title="Find people on Elora" description="Search by display name or username to view a profile." searching />
+            ) : peopleLoading ? (
+              <p className="px-4 py-8 text-center text-sm text-muted-foreground">Searching people…</p>
+            ) : people.length ? (
+              <div className="divide-y divide-border/70">
+                {people.map((person) => (
+                  <button key={person.id} type="button" onClick={() => openPerson(person)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-primary/[0.045]">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><UserRound size={20} aria-hidden="true" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-foreground">{person.displayName}</span>
+                      {person.username && <span className="mt-0.5 block truncate text-xs text-muted-foreground">@{person.username}</span>}
+                    </span>
+                    <ArrowUpRight size={16} className="text-muted-foreground" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <EmptyState title="No people found" description="Try another name or username." searching />
+            )}
+          </div>
+        ) : visibleCount > 0 ? (
           <div className="app-surface overflow-hidden rounded-[24px] p-1.5 shadow-sm shadow-foreground/[0.025] sm:rounded-[26px] sm:p-2">
             <div className="divide-y divide-border/70">
               {showEloraAI && <EloraAIRow />}
@@ -471,18 +622,27 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
               {filteredConversations.map((conversation) => (
                 <ChatRow key={conversation.id} conversation={conversation} />
               ))}
+              {matchingMessageResults.map((message) => {
+                const conversation = conversations.find((item) => item.id === message.conversation_id);
+                if (!conversation) return null;
+                return <Link key={`message-${message.id}`} href={`/chats/${conversation.id}`} className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-primary/[0.045]">
+                  <MessageSquareText size={18} className="shrink-0 text-primary" aria-hidden="true" />
+                  <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-foreground">Message in {conversation.title}</span><span className="mt-1 block truncate text-xs text-muted-foreground">{message.body}</span></span>
+                  <ArrowUpRight size={15} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Link>;
+              })}
             </div>
           </div>
         ) : (
           <div className="app-surface overflow-hidden rounded-[24px] shadow-sm shadow-foreground/[0.025] sm:rounded-[26px]">
             <EmptyState
               title={
-                conversations.length === 0
+                messageLoading ? "Searching messages…" : conversations.length === 0
                   ? "No matching assistant"
                   : "No conversations found"
               }
               description={
-                conversations.length === 0
+                messageLoading ? "Looking through messages in your conversations." : conversations.length === 0
                   ? "Try searching for Elora AI to find your assistant."
                   : "Try a different name or message, or switch to another filter."
               }
@@ -491,6 +651,21 @@ export default function Chats({ currentUserId, conversations }: ChatsProps) {
           </div>
         )}
       </section>
+
+      {selectedPerson && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" role="presentation" onClick={() => setSelectedPerson(null)}>
+        <section role="dialog" aria-modal="true" aria-labelledby="person-profile-title" onClick={(event) => event.stopPropagation()} className="app-surface w-full max-w-sm rounded-3xl p-6 shadow-xl">
+          <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary"><UserRound size={28} aria-hidden="true" /></div>
+          <h2 id="person-profile-title" className="mt-4 text-center text-lg font-semibold">{selectedPerson.displayName}</h2>
+          {selectedPerson.username && <p className="mt-1 text-center text-sm text-muted-foreground">@{selectedPerson.username}</p>}
+          {personNotice && <p role="status" className="mt-4 text-center text-sm text-emerald-600">{personNotice}</p>}
+          {personError && <p role="alert" className="mt-4 text-center text-sm text-destructive">{personError}</p>}
+          <div className="mt-6 grid grid-cols-2 gap-2">
+            <button type="button" disabled={isPending || Boolean(personNotice)} onClick={sendPersonRequest} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border text-xs font-semibold disabled:opacity-50"><UserPlus size={15} aria-hidden="true" />Add friend</button>
+            <button type="button" disabled={isPending} onClick={messagePerson} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary text-xs font-semibold text-primary-foreground disabled:opacity-50"><MessageCircle size={15} aria-hidden="true" />Message</button>
+          </div>
+          <button type="button" onClick={() => setSelectedPerson(null)} className="mt-3 h-9 w-full rounded-xl text-xs font-medium text-muted-foreground hover:bg-surface-muted">Close</button>
+        </section>
+      </div>}
 
       <span className="sr-only">Current account: {currentUserId}</span>
     </main>

@@ -36,13 +36,16 @@ export default async function ChatsPage() {
     );
   }
 
-  // 2. LOAD CHAT SUMMARIES AND ACTIVE CONVERSATION MEMBERSHIPS
+  // 2. LOAD ACTIVE CONVERSATION MEMBERSHIPS
 
-  const { data: memberships, error: summaryError } = await supabase
-    .rpc("get_chat_list_summaries");
+  const { data: memberships, error: membershipError } = await supabase
+    .from("conversation_members")
+    .select("conversation_id, last_read_at, pinned_at, archived_at")
+    .eq("user_id", user.id)
+    .is("archived_at", null);
 
-  if (summaryError) {
-    console.error("Chats summary query failed:", summaryError);
+  if (membershipError) {
+    console.error("Chats membership query failed:", membershipError);
 
     return (
       <div className="mx-auto flex min-h-[420px] w-full max-w-5xl items-center justify-center px-5 py-12">
@@ -71,8 +74,91 @@ export default async function ChatsPage() {
     return <Chats currentUserId={user.id} conversations={[]} />;
   }
 
-  const conversationIds = memberships.map(
-    (membership) => membership.conversation_id,
+  const conversationIds = memberships.map((membership) => membership.conversation_id);
+
+  // Load each chat's latest message with a one-row query, and load unread rows
+  // through bounded OR batches instead of scanning a global message window or
+  // issuing a separate unread request for every chat.
+  const latestMessageResults = await Promise.all(
+    conversationIds.map(async (conversationId) => ({
+      conversationId,
+      result: await supabase
+        .from("messages")
+        .select("id, conversation_id, sender_id, body, message_type, created_at, deleted_at")
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    })),
+  );
+
+  const unreadCounts = new Map<string, number>();
+  const unreadMemberships = memberships.filter((membership) =>
+    conversationIds.includes(membership.conversation_id),
+  );
+  const unreadBatches = Array.from(
+    { length: Math.ceil(unreadMemberships.length / 40) },
+    (_, index) => unreadMemberships.slice(index * 40, (index + 1) * 40),
+  );
+  const unreadResults = await Promise.all(
+    unreadBatches.map(async (batch) => {
+      const filters = batch.map((membership) => {
+        const clauses = [
+          `conversation_id.eq.${membership.conversation_id}`,
+          `sender_id.neq.${user.id}`,
+          "deleted_at.is.null",
+        ];
+        if (membership.last_read_at) {
+          clauses.push(`created_at.gt.${membership.last_read_at}`);
+        }
+        return `and(${clauses.join(",")})`;
+      });
+
+      const rows: { conversation_id: string }[] = [];
+      let offset = 0;
+      while (true) {
+        const { data, error } = await supabase
+          .from("messages")
+          .select("conversation_id")
+          .or(filters.join(","))
+          .order("conversation_id")
+          .range(offset, offset + 999);
+        if (error) return { rows, error };
+        rows.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+        offset += data.length;
+      }
+      return { rows, error: null };
+    }),
+  );
+
+  for (const { rows } of unreadResults) {
+    for (const row of rows) {
+      unreadCounts.set(row.conversation_id, (unreadCounts.get(row.conversation_id) ?? 0) + 1);
+    }
+  }
+
+  const messageQueryError = latestMessageResults.find(({ result }) => result.error)?.result.error;
+  const unreadQueryError = unreadResults.find(({ error }) => error)?.error;
+  if (messageQueryError || unreadQueryError) {
+    console.error("Chats message summary query failed:", messageQueryError ?? unreadQueryError);
+    return (
+      <div className="mx-auto flex min-h-[420px] w-full max-w-5xl items-center justify-center px-5 py-12">
+        <div className="app-surface w-full max-w-md rounded-[26px] p-7 text-center shadow-sm sm:p-9">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+            <AlertCircle size={24} strokeWidth={1.8} />
+          </div>
+          <h1 className="mt-5 text-lg font-semibold tracking-tight">Unable to load your chats</h1>
+          <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
+            Something went wrong while retrieving your conversations. Please refresh the page and try again.
+          </p>
+        </div>
+      </div>
+    );
+  }
+  const latestMessageMap = new Map(
+    latestMessageResults.map(({ conversationId, result }) => [conversationId, result.data]),
   );
 
   // 3. LOAD CONVERSATIONS AND MEMBERS IN PARALLEL
@@ -175,10 +261,10 @@ export default async function ChatsPage() {
     }
   }
 
-  // 6. INDEX THE DATABASE-CALCULATED CHAT SUMMARIES
+  // 6. INDEX MEMBERSHIP SETTINGS AND MESSAGE SUMMARIES
 
-  const summaryMap = new Map(
-    memberships.map((summary) => [summary.conversation_id, summary]),
+  const membershipMap = new Map(
+    memberships.map((membership) => [membership.conversation_id, membership]),
   );
 
   // 8. PREPARE CHAT LIST DATA
@@ -196,17 +282,8 @@ export default async function ChatsPage() {
         Boolean(profile),
       );
 
-    const summary = summaryMap.get(conversation.id);
-    const latestMessage = summary?.latest_message_id
-      ? {
-          id: summary.latest_message_id,
-          sender_id: summary.latest_sender_id ?? "",
-          body: summary.latest_body,
-          message_type: summary.latest_message_type ?? "text",
-          created_at: summary.latest_created_at ?? "",
-          deleted_at: summary.latest_deleted_at,
-        }
-      : null;
+    const membership = membershipMap.get(conversation.id);
+    const latestMessage = latestMessageMap.get(conversation.id) ?? null;
 
     const directProfile =
       conversation.type === "direct" ? otherProfiles[0] : null;
@@ -269,8 +346,8 @@ export default async function ChatsPage() {
       avatarUrl: avatarPath ? (avatarUrlMap.get(avatarPath) ?? null) : null,
       lastMessage,
       lastMessageAt: latestMessage?.created_at ?? conversation.last_message_at,
-      unreadCount: Number(summary?.unread_count ?? 0),
-      pinned: Boolean(summary?.pinned_at),
+      unreadCount: unreadCounts.get(conversation.id) ?? 0,
+      pinned: Boolean(membership?.pinned_at),
       memberCount: members.length,
     };
   });
