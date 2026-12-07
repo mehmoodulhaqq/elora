@@ -313,13 +313,9 @@ export default function Messaging({
       }
 
       const message = row as unknown as MessageItem;
-      if (message.sender_id === currentUserId && change.eventType === "INSERT") {
-        return;
-      }
-
       setMessages((current) => upsertMessage(current, message));
 
-      if (change.eventType === "INSERT" && message.sender_id !== currentUserId) {
+      if (change.eventType === "INSERT") {
         void markAsRead();
       }
     }
@@ -488,9 +484,9 @@ export default function Messaging({
   return (
     <section
       aria-label="Conversation messages"
-      className="mt-4 flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[26px] border border-border/80 bg-surface shadow-sm shadow-foreground/[0.035] sm:mt-5"
+      className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-surface shadow-none sm:mt-5 sm:min-h-[440px] sm:rounded-[26px] sm:border sm:border-border/80 sm:shadow-sm sm:shadow-foreground/[0.035]"
     >
-      <div className="flex items-center justify-between border-b border-border/70 bg-surface/80 px-4 py-3 sm:px-5">
+      <div className="hidden items-center justify-between border-b border-border/70 bg-surface/80 px-4 py-3 sm:flex sm:px-5">
         <div className="flex items-center gap-2.5">
           <span
             className={[
@@ -626,7 +622,7 @@ export default function Messaging({
 
       <form
         onSubmit={handleSendMessage}
-        className="border-t border-border/70 bg-surface/95 p-3 sm:px-5 sm:py-4"
+        className="border-t border-border/70 bg-surface/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-4"
       >
         <label htmlFor="message-composer" className="sr-only">
           Write a message

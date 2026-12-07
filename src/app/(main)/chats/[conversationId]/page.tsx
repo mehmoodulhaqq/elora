@@ -140,8 +140,8 @@ export default async function ConversationPage({
   );
 
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-7.5rem)] w-full max-w-5xl flex-col px-3 pb-4 pt-3 sm:px-5 sm:pt-5 lg:px-8 lg:pt-7">
-      <header className="app-surface flex items-center gap-3 rounded-[24px] border border-border/80 p-3 shadow-sm shadow-foreground/[0.025] sm:gap-4 sm:p-4">
+    <main className="mx-auto flex h-[100dvh] min-h-0 w-full max-w-5xl flex-col overflow-hidden px-0 pb-0 pt-0 sm:h-auto sm:min-h-[calc(100dvh-7.5rem)] sm:px-5 sm:pb-4 sm:pt-5 lg:px-8 lg:pt-7">
+      <header className="app-surface flex shrink-0 items-center gap-3 rounded-none border-x-0 border-t-0 border-b border-border/80 p-3 shadow-sm shadow-foreground/[0.025] sm:gap-4 sm:rounded-[24px] sm:border sm:p-4">
         <Link
           href="/chats"
           aria-label="Back to chats"
@@ -205,7 +205,7 @@ export default async function ConversationPage({
         senderNames={senderNames}
       />
 
-      <p className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground/80">
+      <p className="mt-3 hidden items-center justify-center gap-1.5 text-[10px] text-muted-foreground/80 sm:flex">
         <MessageCircle size={12} aria-hidden="true" />
         Messages are visible to members of this conversation
       </p>

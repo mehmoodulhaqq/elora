@@ -1,3 +1,4 @@
+
 "use client";
 
 /* ==========================================
@@ -73,6 +74,7 @@ function mapNotification(record: AppNotificationRecord): AppNotification {
 
   if (record.entity_id) {
     const entityId = encodeURIComponent(record.entity_id);
+
     switch (record.entity_type) {
       case "conversation":
         href = `/chats/${entityId}`;
@@ -87,9 +89,10 @@ function mapNotification(record: AppNotificationRecord): AppNotification {
   }
 
   if (!href && (category === "friend_request" || category === "group_invite")) {
-    href = category === "group_invite" && record.entity_id
-      ? `/chats/${encodeURIComponent(record.entity_id)}`
-      : "/profile";
+    href =
+      category === "group_invite" && record.entity_id
+        ? `/chats/${encodeURIComponent(record.entity_id)}`
+        : "/profile";
   }
 
   return {
@@ -193,10 +196,16 @@ export default function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
+
+  // Individual conversation screens use a dedicated full-screen
+  // layout on mobile. The AI chat route is excluded.
+  const isMobileConversation =
+    /^\/chats\/[^/]+$/.test(pathname) && pathname !== "/chats/ai";
 
   useEffect(() => {
     let active = true;
@@ -211,6 +220,7 @@ export default function AppShell({
             .eq("user_id", userId)
             .order("created_at", { ascending: false })
             .limit(30),
+
           supabase
             .from("notifications")
             .select("id", { count: "exact", head: true })
@@ -219,17 +229,27 @@ export default function AppShell({
         ]);
 
         if (!active) return;
+
         if (listResult.error || unreadResult.error) {
-          console.error("Notification list could not be refreshed:", listResult.error ?? unreadResult.error);
+          console.error(
+            "Notification list could not be refreshed:",
+            listResult.error ?? unreadResult.error,
+          );
         } else {
           setNotifications((listResult.data ?? []).map(mapNotification));
           setUnreadCount(unreadResult.count ?? 0);
         }
       } catch (error) {
         if (!active) return;
-        console.error("Notification list could not be refreshed:", error);
+
+        console.error(
+          "Notification list could not be refreshed:",
+          error,
+        );
       } finally {
-        if (active) setNotificationsLoading(false);
+        if (active) {
+          setNotificationsLoading(false);
+        }
       }
     }
 
@@ -238,6 +258,7 @@ export default function AppShell({
       userId,
       () => void loadNotifications(),
     );
+
     void loadNotifications();
 
     return () => {
@@ -255,10 +276,20 @@ export default function AppShell({
   }
 
   async function markNotificationRead(notificationId: string) {
-    const notification = notifications.find((item) => item.id === notificationId);
+    const notification = notifications.find(
+      (item) => item.id === notificationId,
+    );
+
     if (!notification || notification.readAt) return;
+
     const readAt = new Date().toISOString();
-    setNotifications((current) => current.map((item) => item.id === notificationId ? { ...item, readAt } : item));
+
+    setNotifications((current) =>
+      current.map((item) =>
+        item.id === notificationId ? { ...item, readAt } : item,
+      ),
+    );
+
     setUnreadCount((count) => Math.max(0, count - 1));
 
     const { error } = await createClient()
@@ -269,8 +300,19 @@ export default function AppShell({
       .is("read_at", null);
 
     if (error) {
-      console.error("Notification could not be marked as read:", error);
-      setNotifications((current) => current.map((item) => item.id === notificationId ? { ...item, readAt: null } : item));
+      console.error(
+        "Notification could not be marked as read:",
+        error,
+      );
+
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === notificationId
+            ? { ...item, readAt: null }
+            : item,
+        ),
+      );
+
       setUnreadCount((count) => count + 1);
     }
   }
@@ -279,7 +321,14 @@ export default function AppShell({
     const readAt = new Date().toISOString();
     const previousUnread = unreadCount;
     const previousNotifications = notifications;
-    setNotifications((current) => current.map((item) => ({ ...item, readAt: item.readAt ?? readAt })));
+
+    setNotifications((current) =>
+      current.map((item) => ({
+        ...item,
+        readAt: item.readAt ?? readAt,
+      })),
+    );
+
     setUnreadCount(0);
 
     const { error } = await createClient()
@@ -289,7 +338,11 @@ export default function AppShell({
       .is("read_at", null);
 
     if (error) {
-      console.error("Notifications could not be marked as read:", error);
+      console.error(
+        "Notifications could not be marked as read:",
+        error,
+      );
+
       setNotifications(previousNotifications);
       setUnreadCount(previousUnread);
     }
@@ -301,13 +354,18 @@ export default function AppShell({
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-border/80 bg-sidebar lg:flex">
         <div className="flex h-[82px] shrink-0 items-center gap-3 border-b border-border/80 px-6">
           <div className="flex size-10 items-center justify-center rounded-[15px] bg-primary text-primary-foreground shadow-sm shadow-primary/20">
-            <MessageCircle size={21} strokeWidth={1.9} aria-hidden="true" />
+            <MessageCircle
+              size={21}
+              strokeWidth={1.9}
+              aria-hidden="true"
+            />
           </div>
 
           <div className="min-w-0">
             <p className="text-[21px] font-semibold tracking-[-0.055em] text-foreground">
               Elora
             </p>
+
             <p className="mt-[-2px] text-[9px] font-semibold tracking-[0.15em] text-muted-foreground">
               STAY CONNECTED
             </p>
@@ -339,7 +397,9 @@ export default function AppShell({
           <Link
             href="/profile/settings"
             aria-current={
-              isPathActive(pathname, "/profile/settings") ? "page" : undefined
+              isPathActive(pathname, "/profile/settings")
+                ? "page"
+                : undefined
             }
             className={[
               "flex items-center gap-3 rounded-xl px-3.5 py-3 transition-colors",
@@ -349,9 +409,21 @@ export default function AppShell({
                 : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
             ].join(" ")}
           >
-            <Settings size={19} strokeWidth={1.8} aria-hidden="true" />
-            <span className="flex-1 text-[13px] font-semibold">Settings</span>
-            <ChevronRight size={15} className="opacity-50" />
+            <Settings
+              size={19}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+
+            <span className="flex-1 text-[13px] font-semibold">
+              Settings
+            </span>
+
+            <ChevronRight
+              size={15}
+              className="opacity-50"
+              aria-hidden="true"
+            />
           </Link>
 
           <p className="mt-5 text-center text-[10px] text-muted-foreground/70">
@@ -362,18 +434,30 @@ export default function AppShell({
 
       {/* Main application */}
       <div className="flex min-h-dvh min-w-0 flex-col lg:pl-[264px]">
-        <header className="sticky top-0 z-30 flex h-[66px] shrink-0 items-center justify-between gap-4 border-b border-border/75 bg-surface/90 px-4 backdrop-blur-xl sm:h-[72px] sm:px-6 lg:px-8">
+        {/* Global header: hidden on mobile conversation screens */}
+        <header
+          className={[
+            "sticky top-0 z-30 h-[66px] shrink-0 items-center justify-between gap-4 border-b border-border/75 bg-surface/90 px-4 backdrop-blur-xl sm:h-[72px] sm:px-6 lg:px-8",
+            isMobileConversation ? "hidden lg:flex" : "flex",
+          ].join(" ")}
+        >
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary lg:hidden">
-              <MessageCircle size={19} strokeWidth={1.9} aria-hidden="true" />
+              <MessageCircle
+                size={19}
+                strokeWidth={1.9}
+                aria-hidden="true"
+              />
             </div>
 
             <div className="min-w-0">
               <p className="text-[17px] font-semibold tracking-[-0.035em] text-foreground">
                 Elora
               </p>
+
               <p className="hidden truncate text-[11px] text-muted-foreground sm:block">
-                {currentPage.label} <span className="mx-1 opacity-50">·</span>
+                {currentPage.label}
+                <span className="mx-1 opacity-50">·</span>
                 {currentPage.description}
               </p>
             </div>
@@ -392,7 +476,11 @@ export default function AppShell({
               title="Notifications"
               className="relative flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Bell size={19} strokeWidth={1.8} aria-hidden="true" />
+              <Bell
+                size={19}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
 
               {unreadCount > 0 && (
                 <span className="absolute right-1 top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-surface bg-destructive px-1 text-[9px] font-bold leading-none text-white">
@@ -407,19 +495,35 @@ export default function AppShell({
               title="Profile"
               className="flex size-10 items-center justify-center rounded-xl border border-border/80 bg-surface-muted/70 text-muted-foreground transition-colors hover:border-primary/25 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
+              <UserRound
+                size={18}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
             </Link>
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-0">
+        {/* Conversation pages occupy the available mobile viewport.
+            Other pages retain the normal bottom-navigation spacing. */}
+        <main
+          className={[
+            "min-w-0 flex-1",
+            isMobileConversation
+              ? "pb-0"
+              : "pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-0",
+          ].join(" ")}
+        >
           {children}
         </main>
 
-        {/* Exactly four mobile navigation items */}
+        {/* Mobile navigation: hidden inside individual conversations */}
         <nav
           aria-label="Mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t border-border/80 bg-surface/95 px-2 pt-2 pb-[max(0.45rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(40,20,30,0.035)] backdrop-blur-xl lg:hidden"
+          className={[
+            "inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t border-border/80 bg-surface/95 px-2 pt-2 pb-[max(0.45rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(40,20,30,0.035)] backdrop-blur-xl lg:hidden",
+            isMobileConversation ? "hidden" : "fixed",
+          ].join(" ")}
         >
           {NAVIGATION_ITEMS.map((item) => (
             <NavigationLink
@@ -439,7 +543,9 @@ export default function AppShell({
         loading={notificationsLoading}
         onClose={() => setNotificationsOpen(false)}
         onNotificationOpen={handleNotificationOpen}
-        onMarkRead={(notificationId) => void markNotificationRead(notificationId)}
+        onMarkRead={(notificationId) =>
+          void markNotificationRead(notificationId)
+        }
         onMarkAllRead={() => void markAllNotificationsRead()}
       />
     </div>
