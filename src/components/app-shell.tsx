@@ -259,10 +259,25 @@ export default function AppShell({
       () => void loadNotifications(),
     );
 
+    const notificationRefreshInterval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void loadNotifications();
+      }
+    }, 10000);
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        void loadNotifications();
+      }
+    }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     void loadNotifications();
 
     return () => {
       active = false;
+      window.clearInterval(notificationRefreshInterval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       void supabase.removeChannel(channel);
     };
   }, [userId]);

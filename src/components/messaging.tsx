@@ -234,10 +234,14 @@ export default function Messaging({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const mountedRef = useRef(true);
   const messageLoadVersionRef = useRef(0);
+  const refreshSequenceRef = useRef(0);
+  const messageRevisionRef = useRef(0);
   const shouldStickToBottomRef = useRef(true);
 
   const refreshMessages = useCallback(async () => {
     const loadVersion = messageLoadVersionRef.current;
+    const refreshSequence = ++refreshSequenceRef.current;
+    const messageRevision = messageRevisionRef.current;
     const supabase = createClient();
 
     const { data, error: queryError } = await supabase
@@ -255,9 +259,30 @@ export default function Messaging({
 
     if (
       mountedRef.current &&
-      loadVersion === messageLoadVersionRef.current
+      loadVersion === messageLoadVersionRef.current &&
+      refreshSequence === refreshSequenceRef.current &&
+      messageRevision === messageRevisionRef.current
     ) {
-      setMessages(ordered);
+      setMessages((current) => {
+        const refreshedById = new Map(
+          ordered.map((message) => [message.id, message]),
+        );
+
+        for (const message of current) {
+          if (
+            message.deliveryStatus === "pending" &&
+            !refreshedById.has(message.id)
+          ) {
+            refreshedById.set(message.id, message);
+          }
+        }
+
+        return [...refreshedById.values()].sort(
+          (first, second) =>
+            new Date(first.created_at).getTime() -
+            new Date(second.created_at).getTime(),
+        );
+      });
       setError(null);
     }
 
@@ -354,6 +379,7 @@ export default function Messaging({
         const deletedId = change.old?.id;
 
         if (typeof deletedId === "string") {
+          messageRevisionRef.current += 1;
           setMessages((current) =>
             current.filter((message) => message.id !== deletedId),
           );
@@ -393,6 +419,7 @@ export default function Messaging({
         return;
       }
 
+      messageRevisionRef.current += 1;
       const message = row as unknown as MessageItem;
 
       setMessages((current) => upsertMessage(current, message));
@@ -408,6 +435,14 @@ export default function Messaging({
       handleMessageChange,
       (status, subscriptionError) => {
         if (!active) return;
+
+        if (subscriptionError) {
+          console.error("[Elora Realtime] Subscription error:", {
+            conversationId,
+            status,
+            message: subscriptionError.message,
+          });
+        }
 
         console.info("[Elora Realtime] Subscription status:", {
           conversationId,
@@ -469,6 +504,16 @@ export default function Messaging({
     }
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    const messageRefreshInterval = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+
+      void refreshMessages().catch((refreshError) => {
+        console.error(
+          "[Elora Realtime] Message refresh fallback failed:",
+          refreshError,
+        );
+      });
+    }, 5000);
 
     return () => {
       active = false;
@@ -482,6 +527,7 @@ export default function Messaging({
         "visibilitychange",
         handleVisibilityChange,
       );
+      window.clearInterval(messageRefreshInterval);
 
       console.info("[Elora Realtime] Removing conversation channel:", {
         conversationId,
@@ -535,6 +581,7 @@ export default function Messaging({
     shouldStickToBottomRef.current = true;
     setSending(true);
     setError(null);
+    messageRevisionRef.current += 1;
 
     const optimisticId = `pending-${crypto.randomUUID()}`;
 

@@ -304,7 +304,9 @@ function StoryComposer({
         if (uploadError || !uploadData) {
           console.error("Story media upload failed:", uploadError);
           setError(
-            "Your media could not be uploaded. Check Storage permissions and try again.",
+            uploadError?.message
+              ? `Media upload failed: ${uploadError.message}`
+              : "Your media could not be uploaded. Check Storage permissions and try again.",
           );
           return;
         }
@@ -342,7 +344,11 @@ function StoryComposer({
           }
         }
 
-        setError("Your story could not be published.");
+        setError(
+          insertError?.message
+            ? `Story could not be published: ${insertError.message}`
+            : "Your story could not be published.",
+        );
         return;
       }
 

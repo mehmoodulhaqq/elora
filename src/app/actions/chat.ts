@@ -7,8 +7,6 @@
 
 import { createClient } from "@/lib/supabase/server";
 
-import { createAndSendNotification } from "@/lib/notifications";
-
 import { isValidUuid, normalizePlainText } from "@/lib/security";
 
 import type { ActionResult, MessageSummary } from "@/types";
@@ -108,88 +106,6 @@ export async function sendMessageAction(
       success: false,
       error: "Your message could not be sent. Please try again.",
     };
-  }
-
-  // ----------------------------------------
-  // Create notifications for other members
-  // ----------------------------------------
-
-  try {
-    const [
-      { data: recipients, error: recipientsError },
-      { data: senderProfile, error: profileError },
-    ] = await Promise.all([
-      supabase
-        .from("conversation_members")
-        .select("user_id")
-        .eq("conversation_id", conversationId)
-        .neq("user_id", user.id),
-
-      supabase
-        .from("profiles")
-        .select("display_name, username")
-        .eq("id", user.id)
-        .maybeSingle(),
-    ]);
-
-    if (recipientsError) {
-      throw recipientsError;
-    }
-
-    if (profileError) {
-      console.error(
-        "Sender profile could not be loaded for notifications:",
-        profileError,
-      );
-    }
-
-    const senderName =
-      senderProfile?.display_name ||
-      senderProfile?.username ||
-      "Someone";
-
-    const messagePreview =
-      messageBody.length > 180
-        ? `${messageBody.slice(0, 177)}...`
-        : messageBody;
-
-    const notificationTasks = (recipients ?? []).map(
-      async (recipient) => {
-        try {
-          await createAndSendNotification(
-            supabase,
-            {
-              userId: recipient.user_id,
-              actorId: user.id,
-              type: "message",
-              title: `${senderName} sent you a message`,
-              description: messagePreview,
-              entityType: "conversation",
-              entityId: conversationId,
-            },
-            {
-              title: senderName,
-              body: messagePreview,
-              href: `/chats/${conversationId}`,
-              tag: `elora-message-${conversationId}`,
-            },
-          );
-        } catch (notificationError) {
-          console.error(
-            "Message notification failed for recipient:",
-            recipient.user_id,
-            notificationError,
-          );
-        }
-      },
-    );
-
-    await Promise.all(notificationTasks);
-  } catch (notificationError) {
-    console.error(
-      "Message notification processing failed:",
-      notificationError,
-    );
   }
 
   // ----------------------------------------
