@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import webpush from "web-push";
+import * as webpush from "web-push";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -92,6 +92,60 @@ function normalizeInternalHref(href: string | undefined): string {
   }
 
   return value.slice(0, 2048);
+}
+
+function redactPushDiagnosticText(value: string): string {
+  return value
+    .replace(/https?:\/\/[^\s"'<>]+/gi, "[redacted URL]")
+    .replace(/\b[A-Za-z0-9_-]{40,}\b/g, "[redacted value]")
+    .slice(0, 1000);
+}
+
+function sanitizePushDiagnosticValue(value: unknown): unknown {
+  if (typeof value === "string") {
+    return redactPushDiagnosticText(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.slice(0, 20).map(sanitizePushDiagnosticValue);
+  }
+
+  if (typeof value === "object" && value !== null) {
+    const sensitiveField = /endpoint|p256dh|auth|secret|token|key/i;
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => !sensitiveField.test(key))
+        .slice(0, 30)
+        .map(([key, entry]) => [key, sanitizePushDiagnosticValue(entry)]),
+    );
+  }
+
+  return value;
+}
+
+function getPushFailureDetails(error: unknown) {
+  if (typeof error !== "object" || error === null) {
+    return { message: "Unknown Web Push error", statusCode: null, providerResponse: null };
+  }
+
+  const pushError = error as {
+    message?: unknown;
+    statusCode?: unknown;
+    body?: unknown;
+  };
+  const statusCode = Number(pushError.statusCode);
+
+  return {
+    message:
+      typeof pushError.message === "string"
+        ? redactPushDiagnosticText(pushError.message)
+        : "Web Push request failed",
+    statusCode: Number.isFinite(statusCode) ? statusCode : null,
+    providerResponse:
+      pushError.body === undefined
+        ? null
+        : sanitizePushDiagnosticValue(pushError.body),
+  };
 }
 
 // ==========================================
@@ -269,8 +323,6 @@ export async function sendPushNotificationToUser(
     throw new Error("A push notification recipient is required.");
   }
 
-  configureVapid();
-
   const safePayload = {
     title: normalizeText(payload.title, NOTIFICATION_LIMITS.title),
     body: normalizeText(payload.body ?? "", NOTIFICATION_LIMITS.pushBody),
@@ -287,14 +339,37 @@ export async function sendPushNotificationToUser(
 
   // Push endpoints and encryption keys belong to other users. Read them only
   // from this server-only trusted delivery path; never expose the admin client.
-  const admin = createAdminClient();
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (error) {
+    console.error("Push subscription lookup is not configured:", {
+      recipientId: userId,
+      subscriptionsFound: null,
+      attempted: 0,
+      delivered: 0,
+      expired: 0,
+      failed: 1,
+      ...getPushFailureDetails(error),
+    });
+    return { attempted: 0, delivered: 0, expired: 0, failed: 1 };
+  }
   const { data: subscriptions, error: queryError } = await admin
     .from("push_subscriptions")
     .select("id, endpoint, p256dh_key, auth_key")
     .eq("user_id", userId);
 
   if (queryError) {
-    console.error("Push subscription query failed:", queryError);
+    console.error("Push subscription lookup failed:", {
+      recipientId: userId,
+      subscriptionsFound: null,
+      attempted: 0,
+      delivered: 0,
+      expired: 0,
+      failed: 0,
+      message: queryError.message,
+      code: queryError.code,
+    });
 
     throw new Error("Push subscriptions could not be loaded.");
   }
@@ -307,6 +382,31 @@ export async function sendPushNotificationToUser(
     expired: 0,
     failed: 0,
   };
+
+  if (rows.length === 0) {
+    console.info("Web Push recipient has no registered subscriptions:", {
+      recipientId: userId,
+      subscriptionsFound: 0,
+      ...result,
+    });
+    return result;
+  }
+
+  try {
+    configureVapid();
+  } catch (error) {
+    result.failed = rows.length;
+    console.error("Web Push VAPID configuration failed:", {
+      recipientId: userId,
+      ...getPushFailureDetails(error),
+    });
+    console.info("Web Push recipient delivery summary:", {
+      recipientId: userId,
+      subscriptionsFound: rows.length,
+      ...result,
+    });
+    return result;
+  }
 
   await Promise.all(
     rows.map(async (subscription) => {
@@ -322,13 +422,17 @@ export async function sendPushNotificationToUser(
 
         result.delivered += 1;
       } catch (error) {
-        const statusCode =
-          typeof error === "object" && error !== null && "statusCode" in error
-            ? Number(error.statusCode)
-            : 0;
+        const details = getPushFailureDetails(error);
+        const statusCode = details.statusCode ?? 0;
 
         if (statusCode === 404 || statusCode === 410) {
           result.expired += 1;
+          console.warn("Web Push subscription expired:", {
+            recipientId: userId,
+            statusCode,
+            message: details.message,
+            providerResponse: details.providerResponse,
+          });
 
           const { error: deleteError } = await admin
             .from("push_subscriptions")
@@ -348,13 +452,19 @@ export async function sendPushNotificationToUser(
 
         result.failed += 1;
 
-        console.error(
-          "Push notification delivery failed:",
-          statusCode || "unknown status",
-        );
+        console.error("Web Push delivery failed:", {
+          recipientId: userId,
+          ...details,
+        });
       }
     }),
   );
+
+  console.info("Web Push recipient delivery summary:", {
+    recipientId: userId,
+    subscriptionsFound: rows.length,
+    ...result,
+  });
 
   return result;
 }
