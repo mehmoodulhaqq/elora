@@ -6,6 +6,7 @@
    ========================================== */
 
 import { createClient } from "@/lib/supabase/server";
+import { sendPushNotificationToUser } from "@/lib/notifications";
 
 import { isValidUuid, normalizePlainText } from "@/lib/security";
 
@@ -106,6 +107,49 @@ export async function sendMessageAction(
       success: false,
       error: "Your message could not be sent. Please try again.",
     };
+  }
+
+  // The database trigger creates the in-app notification. Deliver a separate
+  // Web Push to every other registered device without granting client RLS
+  // access to another user's subscription keys.
+  try {
+    const [recipientsResult, senderResult] = await Promise.all([
+      supabase
+        .from("conversation_members")
+        .select("user_id")
+        .eq("conversation_id", conversationId)
+        .neq("user_id", user.id),
+      supabase
+        .from("profiles")
+        .select("display_name, username")
+        .eq("id", user.id)
+        .maybeSingle(),
+    ]);
+
+    if (recipientsResult.error) throw recipientsResult.error;
+
+    const senderName =
+      senderResult.data?.display_name || senderResult.data?.username || "Someone";
+    const preview = messageBody.length > 180
+      ? `${messageBody.slice(0, 177)}...`
+      : messageBody;
+
+    await Promise.all(
+      (recipientsResult.data ?? []).map(async ({ user_id: recipientId }) => {
+        try {
+          await sendPushNotificationToUser(recipientId, {
+            title: `${senderName} sent you a message`,
+            body: preview,
+            href: `/chats/${conversationId}`,
+            tag: `elora-message-${conversationId}`,
+          });
+        } catch (pushError) {
+          console.error("Message push delivery failed:", pushError);
+        }
+      }),
+    );
+  } catch (pushError) {
+    console.error("Message push delivery could not be started:", pushError);
   }
 
   // ----------------------------------------

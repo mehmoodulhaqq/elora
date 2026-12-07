@@ -17,6 +17,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { createStoryAction } from "@/app/actions/stories";
+
 import {
   ArrowLeft,
   Check,
@@ -316,20 +318,14 @@ function StoryComposer({
 
       const storyType = getStoryType(file);
 
-      const { data: createdStory, error: insertError } = await supabase
-        .from("stories")
-        .insert({
-          author_id: currentUserId,
-          media_path: uploadedPath,
-          text_content: safeText || null,
-          story_type: storyType,
-          audience,
-        })
-        .select("id")
-        .single();
+      const createResult = await createStoryAction({
+        mediaPath: uploadedPath,
+        textContent: safeText || null,
+        storyType,
+        audience,
+      });
 
-      if (insertError || !createdStory) {
-        console.error("Story creation failed:", insertError);
+      if (!createResult.success || !createResult.data) {
 
         if (uploadedPath) {
           const { error: cleanupError } = await supabase.storage
@@ -345,9 +341,7 @@ function StoryComposer({
         }
 
         setError(
-          insertError?.message
-            ? `Story could not be published: ${insertError.message}`
-            : "Your story could not be published.",
+          `Story could not be published: ${createResult.error ?? "Please try again."}`,
         );
         return;
       }

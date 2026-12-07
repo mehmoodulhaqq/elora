@@ -9,6 +9,7 @@ import webpush from "web-push";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { createAdminClient } from "@/lib/supabase/admin";
 import type {
   AppNotificationRecord,
   Database,
@@ -261,7 +262,6 @@ function toWebPushSubscription(
 // ==========================================
 
 export async function sendPushNotificationToUser(
-  client: NotificationClient,
   userId: string,
   payload: PushNotificationPayload,
 ): Promise<PushDeliveryResult> {
@@ -285,7 +285,10 @@ export async function sendPushNotificationToUser(
     throw new Error("A push notification title is required.");
   }
 
-  const { data: subscriptions, error: queryError } = await client
+  // Push endpoints and encryption keys belong to other users. Read them only
+  // from this server-only trusted delivery path; never expose the admin client.
+  const admin = createAdminClient();
+  const { data: subscriptions, error: queryError } = await admin
     .from("push_subscriptions")
     .select("id, endpoint, p256dh_key, auth_key")
     .eq("user_id", userId);
@@ -327,7 +330,7 @@ export async function sendPushNotificationToUser(
         if (statusCode === 404 || statusCode === 410) {
           result.expired += 1;
 
-          const { error: deleteError } = await client
+          const { error: deleteError } = await admin
             .from("push_subscriptions")
             .delete()
             .eq("id", subscription.id)
@@ -369,7 +372,7 @@ export async function createAndSendNotification(
 
   if (push) {
     try {
-      await sendPushNotificationToUser(client, input.userId, push);
+      await sendPushNotificationToUser(input.userId, push);
     } catch (error) {
       // The in-app notification has already been saved.
       // Push delivery failure must not remove it.
