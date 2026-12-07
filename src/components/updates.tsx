@@ -322,9 +322,6 @@ function StoryComposer({
           text_content: safeText || null,
           story_type: storyType,
           audience,
-          expires_at: new Date(
-            Date.now() + 24 * 60 * 60 * 1000,
-          ).toISOString(),
         })
         .select("id")
         .single();

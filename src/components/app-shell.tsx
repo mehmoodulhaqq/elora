@@ -1,4 +1,3 @@
-
 "use client";
 
 /* ==========================================
@@ -25,6 +24,7 @@ import {
   type AppNotification,
   type NotificationCategory,
 } from "@/components/notifications-dialogs";
+import PushRegistration from "@/components/push-registration";
 import { createClient } from "@/lib/supabase/client";
 import { subscribeToUserNotifications } from "@/lib/supabase/realtime";
 import type { AppNotificationRecord } from "@/types";
@@ -535,6 +535,9 @@ export default function AppShell({
           ))}
         </nav>
       </div>
+
+      {/* Global browser push-notification registration */}
+      <PushRegistration userId={userId} />
 
       <NotificationCenter
         open={notificationsOpen}
