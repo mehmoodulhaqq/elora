@@ -19,6 +19,11 @@ export const metadata: Metadata = {
   description:
     "Elora is a place to connect, communicate and share moments with the people who matter.",
 
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: "/favicon.svg",
+  },
+
   robots: {
     index: true,
     follow: true,

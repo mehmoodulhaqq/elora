@@ -9,7 +9,15 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f7f7fb",
-  "theme_color": "#6558d3",
+  "theme_color": "#c45d82",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
   "categories": ["communication", "social"],
   "prefer_related_applications": false
 }

@@ -386,7 +386,7 @@ export default function PushRegistration({
             {status === "denied" && (
               <p className="mt-2 text-[11px] text-muted-foreground">
                 You may need to change the notification permission in your
-                browser's site settings.
+                browser&apos;s site settings.
               </p>
             )}
           </div>
