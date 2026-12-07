@@ -1,8 +1,10 @@
+
 "use client";
 
 /* ==========================================
    ELORA — MESSAGING COMPONENT
    File #41 — Rose Editorial redesign
+   Realtime diagnostic version
    ========================================== */
 
 import {
@@ -109,6 +111,7 @@ function getMessageContent(message: MessageItem): string {
     ai: "Elora AI message",
     text: "Message",
   };
+
   return labels[message.message_type] ?? "Message";
 }
 
@@ -116,11 +119,17 @@ function upsertMessage(
   messages: MessageItem[],
   incoming: MessageItem,
 ): MessageItem[] {
-  const existingIndex = messages.findIndex((message) => message.id === incoming.id);
+  const existingIndex = messages.findIndex(
+    (message) => message.id === incoming.id,
+  );
+
   const next = [...messages];
 
-  if (existingIndex >= 0) next[existingIndex] = incoming;
-  else next.push(incoming);
+  if (existingIndex >= 0) {
+    next[existingIndex] = incoming;
+  } else {
+    next.push(incoming);
+  }
 
   return next.sort(
     (first, second) =>
@@ -180,7 +189,11 @@ function MessageBubble({
           {ownMessage && !deleted && (
             <span
               className="inline-flex items-center gap-1 text-[10px] opacity-70"
-              title={message.deliveryStatus === "pending" ? "Sending message" : "Message sent"}
+              title={
+                message.deliveryStatus === "pending"
+                  ? "Sending message"
+                  : "Message sent"
+              }
             >
               {message.deliveryStatus === "pending" ? (
                 <span>Sending…</span>
@@ -226,6 +239,7 @@ export default function Messaging({
   const refreshMessages = useCallback(async () => {
     const loadVersion = messageLoadVersionRef.current;
     const supabase = createClient();
+
     const { data, error: queryError } = await supabase
       .from("messages")
       .select(
@@ -238,6 +252,7 @@ export default function Messaging({
     if (queryError) throw new Error(queryError.message);
 
     const ordered = [...(data ?? [])].reverse();
+
     if (
       mountedRef.current &&
       loadVersion === messageLoadVersionRef.current
@@ -245,30 +260,50 @@ export default function Messaging({
       setMessages(ordered);
       setError(null);
     }
+
     return ordered;
   }, [conversationId]);
 
   const markAsRead = useCallback(async () => {
     if (document.visibilityState !== "visible") return;
+
     const result = await markConversationReadAction(conversationId);
+
     if (!result.success) {
-      console.error("Could not update conversation read status:", result.error);
+      console.error(
+        "[Elora Realtime] Could not update conversation read status:",
+        result.error,
+      );
     }
   }, [conversationId]);
 
   useEffect(() => {
     mountedRef.current = true;
+
     const loadVersion = ++messageLoadVersionRef.current;
     let active = true;
+
     const supabase = createClient();
+
+    console.info("[Elora Realtime] Initializing conversation:", {
+      conversationId,
+      currentUserId,
+    });
+
     async function initialize() {
       try {
         await refreshMessages();
+
         if (!active) return;
+
         setLoading(false);
         await markAsRead();
       } catch (loadError) {
-        console.error("Conversation messages could not be loaded:", loadError);
+        console.error(
+          "[Elora Realtime] Conversation messages could not be loaded:",
+          loadError,
+        );
+
         if (active) {
           setError(
             getSafeErrorMessage(
@@ -276,6 +311,7 @@ export default function Messaging({
               "Messages could not be loaded. Please try again.",
             ),
           );
+
           setLoading(false);
         }
       }
@@ -285,7 +321,14 @@ export default function Messaging({
 
     function handleMessageChange(payload: unknown) {
       if (!active) return;
-      if (typeof payload !== "object" || payload === null) return;
+
+      if (typeof payload !== "object" || payload === null) {
+        console.warn(
+          "[Elora Realtime] Received an invalid payload:",
+          payload,
+        );
+        return;
+      }
 
       const change = payload as {
         eventType?: string;
@@ -293,26 +336,65 @@ export default function Messaging({
         old?: Record<string, unknown>;
       };
 
+      const messageId =
+        typeof change.new?.id === "string"
+          ? change.new.id
+          : typeof change.old?.id === "string"
+            ? change.old.id
+            : null;
+
+      console.info("[Elora Realtime] Database event received:", {
+        conversationId,
+        eventType: change.eventType,
+        messageId,
+        senderId: change.new?.sender_id ?? null,
+      });
+
       if (change.eventType === "DELETE") {
         const deletedId = change.old?.id;
+
         if (typeof deletedId === "string") {
-          setMessages((current) => current.filter((message) => message.id !== deletedId));
+          setMessages((current) =>
+            current.filter((message) => message.id !== deletedId),
+          );
         }
+
         return;
       }
 
       const row = change.new;
-      if (!row) return;
+
+      if (!row) {
+        console.warn(
+          "[Elora Realtime] Event did not contain a new row:",
+          change,
+        );
+        return;
+      }
+
       if (
         typeof row.id !== "string" ||
         typeof row.conversation_id !== "string" ||
         typeof row.sender_id !== "string" ||
         typeof row.created_at !== "string"
       ) {
+        console.warn(
+          "[Elora Realtime] Received a row with an unexpected structure:",
+          row,
+        );
+        return;
+      }
+
+      if (row.conversation_id !== conversationId) {
+        console.warn(
+          "[Elora Realtime] Received an event for another conversation:",
+          row.conversation_id,
+        );
         return;
       }
 
       const message = row as unknown as MessageItem;
+
       setMessages((current) => upsertMessage(current, message));
 
       if (change.eventType === "INSERT") {
@@ -324,15 +406,39 @@ export default function Messaging({
       supabase,
       conversationId,
       handleMessageChange,
-      (status) => {
+      (status, subscriptionError) => {
         if (!active) return;
+
+        console.info("[Elora Realtime] Subscription status:", {
+          conversationId,
+          status,
+          error: subscriptionError
+            ? {
+                message: subscriptionError.message,
+                name: subscriptionError.name,
+              }
+            : null,
+        });
+
+        if (subscriptionError) {
+          console.error(
+            "[Elora Realtime] Subscription error:",
+            subscriptionError,
+          );
+        }
+
         if (status === "SUBSCRIBED") {
           setConnectionState("connected");
-          void refreshMessages().then(() => markAsRead()).catch((refreshError) => {
-            console.error("Messages could not be reconciled after reconnect:", refreshError);
-          });
-        }
-        else if (
+
+          void refreshMessages()
+            .then(() => markAsRead())
+            .catch((refreshError) => {
+              console.error(
+                "[Elora Realtime] Messages could not be reconciled after reconnect:",
+                refreshError,
+              );
+            });
+        } else if (
           status === "CHANNEL_ERROR" ||
           status === "TIMED_OUT" ||
           status === "CLOSED"
@@ -346,10 +452,19 @@ export default function Messaging({
 
     function handleVisibilityChange() {
       if (document.visibilityState !== "visible") return;
+
+      console.info(
+        "[Elora Realtime] Browser became visible. Refreshing messages.",
+        { conversationId },
+      );
+
       void refreshMessages()
         .then(() => markAsRead())
         .catch((visibilityError) => {
-          console.error("Could not refresh messages after returning:", visibilityError);
+          console.error(
+            "[Elora Realtime] Could not refresh messages after returning:",
+            visibilityError,
+          );
         });
     }
 
@@ -358,32 +473,58 @@ export default function Messaging({
     return () => {
       active = false;
       mountedRef.current = false;
+
       if (messageLoadVersionRef.current === loadVersion) {
         messageLoadVersionRef.current += 1;
       }
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange,
+      );
+
+      console.info("[Elora Realtime] Removing conversation channel:", {
+        conversationId,
+      });
+
       void supabase.removeChannel(channel);
     };
-  }, [conversationId, currentUserId, markAsRead, refreshMessages]);
+  }, [
+    conversationId,
+    currentUserId,
+    markAsRead,
+    refreshMessages,
+  ]);
 
   useEffect(() => {
     if (!shouldStickToBottomRef.current) return;
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+
+    bottomRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "end",
+    });
   }, [messages]);
 
   function handleHistoryScroll() {
     const element = historyRef.current;
+
     if (!element) return;
+
     const distanceFromBottom =
       element.scrollHeight - element.scrollTop - element.clientHeight;
+
     shouldStickToBottomRef.current = distanceFromBottom < 120;
   }
 
-  async function handleSendMessage(event: FormEvent<HTMLFormElement>) {
+  async function handleSendMessage(
+    event: FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
+
     const body = messageText.trim();
 
     if (!body || sending) return;
+
     if (body.length > MESSAGE_MAX_LENGTH) {
       setError(
         `Messages cannot exceed ${MESSAGE_MAX_LENGTH.toLocaleString()} characters.`,
@@ -394,7 +535,9 @@ export default function Messaging({
     shouldStickToBottomRef.current = true;
     setSending(true);
     setError(null);
+
     const optimisticId = `pending-${crypto.randomUUID()}`;
+
     const optimisticMessage: MessageItem = {
       id: optimisticId,
       conversation_id: conversationId,
@@ -406,14 +549,25 @@ export default function Messaging({
       deleted_at: null,
       deliveryStatus: "pending",
     };
-    setMessages((current) => upsertMessage(current, optimisticMessage));
+
+    setMessages((current) =>
+      upsertMessage(current, optimisticMessage),
+    );
+
     setMessageText("");
-    if (textareaRef.current) textareaRef.current.style.height = "auto";
+
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
 
     try {
       const result = await sendMessageAction(conversationId, body);
+
       if (!result.success || !result.data) {
-        setMessages((current) => current.filter((message) => message.id !== optimisticId));
+        setMessages((current) =>
+          current.filter((message) => message.id !== optimisticId),
+        );
+
         setMessageText(body);
         setError(result.error ?? "Your message could not be sent.");
         return;
@@ -429,18 +583,26 @@ export default function Messaging({
         edited_at: result.data.editedAt,
         deleted_at: result.data.deletedAt,
       };
+
       setMessages((current) =>
         upsertMessage(
           current.filter((message) => message.id !== optimisticId),
           savedMessage,
         ),
       );
+
       await markAsRead();
+
       textareaRef.current?.focus();
     } catch (sendError) {
-      setMessages((current) => current.filter((message) => message.id !== optimisticId));
+      setMessages((current) =>
+        current.filter((message) => message.id !== optimisticId),
+      );
+
       setMessageText(body);
-      console.error("Message send failed:", sendError);
+
+      console.error("[Elora] Message send failed:", sendError);
+
       setError(
         getSafeErrorMessage(
           sendError,
@@ -452,7 +614,9 @@ export default function Messaging({
     }
   }
 
-  function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+  function handleComposerKeyDown(
+    event: KeyboardEvent<HTMLTextAreaElement>,
+  ) {
     if (
       event.key === "Enter" &&
       !event.shiftKey &&
@@ -465,9 +629,11 @@ export default function Messaging({
 
   function handleComposerChange(value: string) {
     setMessageText(value.slice(0, MESSAGE_MAX_LENGTH));
+
     if (error) setError(null);
 
     const textarea = textareaRef.current;
+
     if (textarea) {
       textarea.style.height = "auto";
       textarea.style.height = `${Math.min(textarea.scrollHeight, 144)}px`;
@@ -498,10 +664,12 @@ export default function Messaging({
                   : "bg-destructive",
             ].join(" ")}
           />
+
           <span className="text-[11px] font-medium text-muted-foreground">
             {connectionLabel}
           </span>
         </div>
+
         {connectionState === "connected" ? (
           <Wifi
             size={15}
@@ -529,7 +697,10 @@ export default function Messaging({
         {loading ? (
           <div className="flex min-h-[300px] items-center justify-center">
             <div className="flex items-center gap-3 rounded-full border border-border/70 bg-surface/90 px-4 py-2.5 text-xs text-muted-foreground shadow-sm">
-              <LoaderCircle size={16} className="animate-spin text-primary" />
+              <LoaderCircle
+                size={16}
+                className="animate-spin text-primary"
+              />
               Loading your conversation
             </div>
           </div>
@@ -538,16 +709,20 @@ export default function Messaging({
             <div className="flex size-12 items-center justify-center rounded-2xl bg-destructive/8 text-destructive">
               <CircleAlert size={22} />
             </div>
+
             <h2 className="mt-4 text-sm font-semibold text-foreground">
               Unable to load messages
             </h2>
+
             <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground">
               {error}
             </p>
+
             <button
               type="button"
               onClick={() => {
                 setLoading(true);
+
                 void refreshMessages()
                   .then(() => setError(null))
                   .catch((refreshError) => {
@@ -571,9 +746,11 @@ export default function Messaging({
               <MessageCircle size={28} strokeWidth={1.6} />
               <span className="absolute -bottom-1 -right-1 size-4 rounded-full border-[3px] border-surface bg-primary/70" />
             </div>
+
             <h2 className="mt-5 text-sm font-semibold tracking-tight text-foreground">
               A little space for a conversation
             </h2>
+
             <p className="mt-2 max-w-[260px] text-xs leading-relaxed text-muted-foreground">
               Send the first message. Your conversation will grow here.
             </p>
@@ -581,10 +758,16 @@ export default function Messaging({
         ) : (
           messages.map((message, index) => {
             const previous = messages[index - 1];
+
             const showDate =
               !previous ||
-              !isSameCalendarDay(previous.created_at, message.created_at);
+              !isSameCalendarDay(
+                previous.created_at,
+                message.created_at,
+              );
+
             const ownMessage = message.sender_id === currentUserId;
+
             const showSender =
               conversationType === "group" && !ownMessage;
 
@@ -597,16 +780,20 @@ export default function Messaging({
                     </span>
                   </div>
                 )}
+
                 <MessageBubble
                   message={message}
                   ownMessage={ownMessage}
                   showSender={showSender}
-                  senderName={senderNames[message.sender_id] ?? "Member"}
+                  senderName={
+                    senderNames[message.sender_id] ?? "Member"
+                  }
                 />
               </div>
             );
           })
         )}
+
         <div ref={bottomRef} />
       </div>
 
@@ -627,12 +814,15 @@ export default function Messaging({
         <label htmlFor="message-composer" className="sr-only">
           Write a message
         </label>
+
         <div className="flex items-end gap-2 rounded-[20px] border border-input bg-surface-muted/65 p-1.5 transition focus-within:border-primary/45 focus-within:bg-surface focus-within:ring-4 focus-within:ring-primary/[0.07]">
           <textarea
             ref={textareaRef}
             id="message-composer"
             value={messageText}
-            onChange={(event) => handleComposerChange(event.target.value)}
+            onChange={(event) =>
+              handleComposerChange(event.target.value)
+            }
             onKeyDown={handleComposerKeyDown}
             placeholder="Write a message..."
             rows={1}
@@ -640,6 +830,7 @@ export default function Messaging({
             disabled={sending}
             className="max-h-36 min-h-10 flex-1 resize-none bg-transparent px-3 py-2.5 text-[13px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/80 disabled:opacity-60 sm:text-sm"
           />
+
           <button
             type="submit"
             disabled={!messageText.trim() || sending}
@@ -656,10 +847,18 @@ export default function Messaging({
 
         <div className="mt-2 flex items-center justify-between px-1">
           <p className="text-[10px] text-muted-foreground">
-            Press <kbd className="rounded border border-border bg-surface-muted px-1 py-0.5 font-sans">Enter</kbd> to send
+            Press{" "}
+            <kbd className="rounded border border-border bg-surface-muted px-1 py-0.5 font-sans">
+              Enter
+            </kbd>{" "}
+            to send
             <span className="mx-1">·</span>
-            <kbd className="rounded border border-border bg-surface-muted px-1 py-0.5 font-sans">Shift + Enter</kbd> for a new line
+            <kbd className="rounded border border-border bg-surface-muted px-1 py-0.5 font-sans">
+              Shift + Enter
+            </kbd>{" "}
+            for a new line
           </p>
+
           <span
             className={[
               "text-[10px] tabular-nums",
@@ -668,7 +867,8 @@ export default function Messaging({
                 : "text-muted-foreground/70",
             ].join(" ")}
           >
-            {messageText.length.toLocaleString()}/{MESSAGE_MAX_LENGTH.toLocaleString()}
+            {messageText.length.toLocaleString()}/
+            {MESSAGE_MAX_LENGTH.toLocaleString()}
           </span>
         </div>
       </form>
